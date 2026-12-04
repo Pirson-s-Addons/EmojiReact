@@ -17,6 +17,11 @@ local GOLD = "|cffffff00"
 -- pegada al borde derecho y todo se reajusta al cambiar el ancho de la ventana.
 local X, RIGHT = 16, 38
 local SLIDER_W = 240
+-- Los paneles leen y escriben siempre el perfil activo (ns.db cambia al cambiar de perfil)
+local DB = setmetatable({}, {
+    __index = function(_, key) return ns.db[key] end,
+    __newindex = function(_, key, value) ns.db[key] = value end,
+})
 
 local function AddTooltip(widget, text)
     widget:SetScript("OnEnter", function(self)
@@ -30,7 +35,7 @@ end
 -- Panel vacio con titulo, logo y version, y los controles de la plantilla.
 -- Cada control se apunta en ui.widgets y se refresca en OnShow.
 local function NewPanel(titleText)
-    local db = ns.db
+    local db = DB
     local panel = CreateFrame("Frame")
     panel:Hide() -- nace oculto: si no, el Show() al abrir la categoria no dispara OnShow
     local ui = { panel = panel, widgets = {}, labels = {} }
@@ -155,7 +160,7 @@ end
 -- ==========================================
 
 local function CreateGeneral()
-    local db = ns.db
+    local db = DB
     local ui = NewPanel(L.OPTIONS_TITLE)
     ui.Header(-60, L.CHAT_HEADER)
     ui.Checkbox("chatEmojis", L.CHAT_EMOJIS, L.CHAT_EMOJIS_TOOLTIP, -88)
@@ -198,7 +203,7 @@ local SLOT_OFFSETS = { { 0, RADIUS }, { -RADIUS, 0 }, { 0, -RADIUS }, { RADIUS, 
 local GRID_ROWS, GRID_CELL, GRID_MIN, GRID_PAD = 3, 52, 36, 8
 
 local function CreateReactions()
-    local db = ns.db
+    local db = DB
     local ui = NewPanel(L.REACTIONS_TITLE)
     local panel = ui.panel
     local reactionWidgets = {}
@@ -437,7 +442,7 @@ end
 -- Una fila por suceso de ns.AUTO: casilla + desplegable con la reaccion.
 
 local function CreateAuto()
-    local db = ns.db
+    local db = DB
     local ui = NewPanel(L.OPTIONS_TITLE)
     local panel = ui.panel
     ui.Header(-60, L.AUTO_HEADER)
@@ -493,6 +498,149 @@ local function CreateAuto()
     return panel
 end
 
+-- ==========================================
+-- PERFILES
+-- ==========================================
+-- Mismas piezas que AceDBOptions (Details, HandyNotes...): perfil en uso, nuevo,
+-- copiar de, restablecer y borrar. Lo que no se puede deshacer pide confirmacion.
+-- Los perfiles son de la cuenta y cada personaje recuerda el suyo.
+local function ProfileLabel(name) return name == ns.DEFAULT_PROFILE and L.PROFILE_DEFAULT or name end
+
+StaticPopupDialogs.EMOJIREACT_CONFIRM = {
+    text = "%s",
+    button1 = YES,
+    button2 = NO,
+    OnAccept = function(_, data) data() end,
+    timeout = 0,
+    whileDead = true,
+    hideOnEscape = true,
+    preferredIndex = 3,
+}
+local function Confirm(text, onAccept)
+    StaticPopup_Show("EMOJIREACT_CONFIRM", text, nil, onAccept)
+end
+
+local function CreateProfiles()
+    local ui = NewPanel(L.OPTIONS_TITLE)
+    local panel = ui.panel
+    local function Label(y, text, font, dx)
+        local fs = panel:CreateFontString(nil, "ARTWORK", font or "GameFontHighlight")
+        fs:SetPoint("TOPLEFT", X + (dx or 0), y)
+        fs:SetText(text)
+        return fs
+    end
+    local function Description(y, text)
+        local fs = Label(y, text, "GameFontHighlightSmall")
+        fs:SetWidth(440)
+        fs:SetJustifyH("LEFT")
+    end
+    local function Widget(refresh) ui.widgets[#ui.widgets + 1] = { Refresh = refresh } end
+
+    -- Desplegable de perfiles: list() da los nombres, pick(nombre) actua, text() lo que se ve cerrado
+    local function ProfileDropdown(name, dx, y, list, pick, text, tooltip)
+        local dropdown = CreateFrame("Frame", name, panel, "UIDropDownMenuTemplate")
+        dropdown:SetPoint("TOPLEFT", X + dx, y)
+        UIDropDownMenu_SetWidth(dropdown, 180)
+        AddTooltip(dropdown, tooltip)
+        UIDropDownMenu_Initialize(dropdown, function()
+            for _, profile in ipairs(list()) do
+                local info = UIDropDownMenu_CreateInfo()
+                info.text = ProfileLabel(profile)
+                info.checked = profile == ns.CurrentProfile()
+                info.func = function() pick(profile) end
+                UIDropDownMenu_AddButton(info)
+            end
+        end)
+        Widget(function()
+            UIDropDownMenu_SetText(dropdown, text())
+            if #list() > 0 then UIDropDownMenu_EnableDropDown(dropdown) else UIDropDownMenu_DisableDropDown(dropdown) end
+        end)
+    end
+    -- Todos menos el actual (y, si se pide, menos el de por defecto)
+    local function Others(withDefault)
+        return function()
+            local names = {}
+            for _, profile in ipairs(ns.ProfileNames()) do
+                if profile ~= ns.CurrentProfile() and (withDefault or profile ~= ns.DEFAULT_PROFILE) then
+                    names[#names + 1] = profile
+                end
+            end
+            return names
+        end
+    end
+
+    ui.Header(-56, L.PROFILES)
+    Description(-78, L.PROFILES_DESC)
+
+    Label(-126, L.PROFILE_CURRENT)
+    ProfileDropdown("EmojiReact_ProfileCurrent", 150, -118, ns.ProfileNames,
+        function(profile) ns.SetProfile(profile) ui.Refresh() end,
+        function() return ProfileLabel(ns.CurrentProfile()) end, L.PROFILE_CURRENT_TOOLTIP)
+    ui.Separator(-160)
+
+    -- Nuevo: con los ajustes que tienes ahora
+    ui.Header(-176, L.PROFILE_NEW)
+    Description(-196, L.PROFILE_NEW_DESC)
+    local input = CreateFrame("EditBox", nil, panel, "InputBoxTemplate")
+    input:SetSize(200, 22)
+    input:SetPoint("TOPLEFT", X + 6, -222)
+    input:SetAutoFocus(false)
+    input:SetMaxLetters(32)
+    AddTooltip(input, L.PROFILE_NEW_TOOLTIP)
+    local create = ui.Button(L.PROFILE_CREATE, 100)
+    create:SetPoint("LEFT", input, "RIGHT", 10, 0)
+    local status = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    status:SetPoint("LEFT", create, "RIGHT", 10, 0)
+    local function Name() return strtrim(input:GetText() or "") end
+    local function UpdateCreate()
+        local name = Name()
+        local taken = name ~= "" and ns.ProfileExists(name)
+        create:SetEnabled(name ~= "" and not taken)
+        status:SetText(taken and ("|cffff4040" .. L.PROFILE_EXISTS .. "|r") or "")
+    end
+    local function Create()
+        if not create:IsEnabled() then return end
+        local name = Name()
+        ns.NewProfile(name)
+        input:SetText("")
+        input:ClearFocus()
+        ui.Refresh()
+        status:SetText("|cff40ff40" .. format(L.PROFILE_CREATED, name) .. "|r")
+    end
+    create:SetScript("OnClick", Create)
+    input:SetScript("OnEnterPressed", Create)
+    input:SetScript("OnEscapePressed", input.ClearFocus)
+    input:SetScript("OnTextChanged", UpdateCreate)
+    Widget(UpdateCreate)
+    ui.Separator(-258)
+
+    -- Copiar de otro perfil en el actual
+    ui.Header(-274, L.PROFILE_COPY)
+    Description(-294, L.PROFILE_COPY_DESC)
+    ProfileDropdown("EmojiReact_ProfileCopy", -10, -312, Others(true),
+        function(profile)
+            Confirm(format(L.PROFILE_COPY_CONFIRM, ProfileLabel(profile), ProfileLabel(ns.CurrentProfile())),
+                function() ns.CopyProfile(profile) ui.Refresh() end)
+        end,
+        function() return L.PROFILE_PICK end, L.PROFILE_COPY_TOOLTIP)
+    ui.Separator(-352)
+
+    -- Restablecer el actual y borrar otros
+    ui.Header(-368, L.PROFILE_MANAGE)
+    local reset = ui.Button(L.PROFILE_RESET, 180, L.PROFILE_RESET_TOOLTIP, function()
+        Confirm(format(L.PROFILE_RESET_CONFIRM, ProfileLabel(ns.CurrentProfile())),
+            function() ns.ResetProfile() ui.Refresh() end)
+    end)
+    reset:SetPoint("TOPLEFT", X, -392)
+    Label(-436, L.PROFILE_DELETE)
+    ProfileDropdown("EmojiReact_ProfileDelete", 150, -428, Others(false),
+        function(profile)
+            Confirm(format(L.PROFILE_DELETE_CONFIRM, profile), function() ns.DeleteProfile(profile) ui.Refresh() end)
+        end,
+        function() return L.PROFILE_PICK end, L.PROFILE_DELETE_TOOLTIP)
+    return panel
+end
+
 function ns.CreateOptions()
     ns.LOGO = ns.IMG .. "logo_er"
     local root = ns.CreateAbout({
@@ -511,6 +659,7 @@ function ns.CreateOptions()
     local general = Settings.RegisterCanvasLayoutSubcategory(root, CreateGeneral(), L.GENERAL)
     local reactions = Settings.RegisterCanvasLayoutSubcategory(root, CreateReactions(), L.REACTIONS_TAB)
     Settings.RegisterCanvasLayoutSubcategory(root, CreateAuto(), L.AUTO_TAB)
+    Settings.RegisterCanvasLayoutSubcategory(root, CreateProfiles(), L.PROFILES)
 
     SLASH_EMOJIREACT1 = "/emoji"
     SlashCmdList.EMOJIREACT = function(input)

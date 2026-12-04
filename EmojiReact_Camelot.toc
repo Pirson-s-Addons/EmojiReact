@@ -1,5 +1,5 @@
 ## Interface: 16001
-## Version: 1.07
+## Version: 1.08
 ## Author: Pirson
 ## IconTexture: Interface\AddOns\EmojiReact\img\logo_er
 ## Title: |cffd597ffEmoji & React|r
@@ -95,7 +95,7 @@
 ## Notes-thTH: |cFF33CCFFอีโมจิในแชทและบอลลูนคำพูด พร้อมวงล้อรีแอคชันแบบวงล้อปิงของเกมที่แสดงรีแอคชันเหนือตัวละครของคุณ|r
 ## Notes-viVN: |cFF33CCFFEmoji trong chat và bong bóng thoại, cùng vòng cảm xúc giống vòng ping của game hiện cảm xúc trên đầu nhân vật của bạn.|r
 
-## SavedVariables: EmojiReactDB
+## SavedVariables: EmojiReactProfiles, EmojiReactDB
 ## X-Curse-Project-ID: 1729936
 ## X-Wago-ID: n6VYJqNd
 ## X-License: MIT

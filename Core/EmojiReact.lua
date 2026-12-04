@@ -38,12 +38,8 @@ for _, auto in ipairs(ns.AUTO) do
     ns.DEFAULTS["auto" .. auto.key .. "Code"] = auto.code
 end
 
-local frame = CreateFrame("Frame")
-frame:RegisterEvent("ADDON_LOADED")
-frame:SetScript("OnEvent", function(self, _, name)
-    if name ~= ADDON_NAME then return end
-    EmojiReactDB = EmojiReactDB or {}
-    local db = EmojiReactDB
+-- Completa y corrige un perfil (los de versiones anteriores pueden no traerlo todo)
+local function Normalize(db)
     for key, value in pairs(ns.DEFAULTS) do
         if db[key] == nil then db[key] = type(value) == "table" and CopyTable(value) or value end
     end
@@ -62,7 +58,83 @@ frame:SetScript("OnEvent", function(self, _, name)
         local key = "auto" .. auto.key .. "Code"
         if not ns.REACTION_VALID[db[key]] then db[key] = auto.code end
     end
-    ns.db = db
+end
+
+-- Perfiles: EmojiReactProfiles (de la cuenta) guarda cada perfil por su nombre y el
+-- que usa cada personaje. ns.db (y EmojiReactDB) apuntan al perfil activo; EmojiReactDB
+-- solo se guarda para migrar los ajustes de antes (pasan a "Default") y se borra al salir.
+local DEFAULT_PROFILE = "Default"
+local function CharKey() return (UnitName("player") or "?") .. " - " .. (GetRealmName() or "?") end
+
+local function UseProfile(name)
+    local store = EmojiReactProfiles
+    store.profiles[name] = store.profiles[name] or {}
+    store.chars[CharKey()] = name
+    ns.db = store.profiles[name]
+    EmojiReactDB = ns.db
+    Normalize(ns.db)
+end
+
+local function LoadProfiles()
+    local store = EmojiReactProfiles or {}
+    EmojiReactProfiles = store
+    store.profiles = store.profiles or {}
+    store.chars = store.chars or {}
+    if not next(store.profiles) then store.profiles[DEFAULT_PROFILE] = EmojiReactDB or {} end
+    local name = store.chars[CharKey()]
+    UseProfile(store.profiles[name] and name or DEFAULT_PROFILE)
+end
+
+function ns.ProfileNames()
+    local names = {}
+    for name in pairs(EmojiReactProfiles.profiles) do names[#names + 1] = name end
+    table.sort(names)
+    return names
+end
+function ns.ProfileExists(name) return EmojiReactProfiles.profiles[name] ~= nil end
+function ns.CurrentProfile() return EmojiReactProfiles.chars[CharKey()] end
+function ns.SetProfile(name) UseProfile(name) end
+-- Perfil nuevo con los ajustes del actual. Devuelve false si el nombre ya existe.
+function ns.NewProfile(name)
+    if EmojiReactProfiles.profiles[name] then return false end
+    EmojiReactProfiles.profiles[name] = CopyTable(ns.db)
+    UseProfile(name)
+    return true
+end
+-- Copia los ajustes de otro perfil en el actual
+function ns.CopyProfile(from)
+    local source = EmojiReactProfiles.profiles[from]
+    if not source or source == ns.db then return end
+    local copy = CopyTable(source)
+    wipe(ns.db)
+    for key, value in pairs(copy) do ns.db[key] = value end
+    Normalize(ns.db)
+end
+function ns.ResetProfile()
+    wipe(ns.db)
+    Normalize(ns.db)
+end
+-- Borra un perfil que no sea el actual ni el de por defecto; quien lo usaba vuelve al de por defecto
+function ns.DeleteProfile(name)
+    local store = EmojiReactProfiles
+    if name == DEFAULT_PROFILE or name == ns.CurrentProfile() or not store.profiles[name] then return end
+    store.profiles[name] = nil
+    for char, used in pairs(store.chars) do
+        if used == name then store.chars[char] = nil end
+    end
+end
+ns.DEFAULT_PROFILE = DEFAULT_PROFILE
+
+local frame = CreateFrame("Frame")
+frame:RegisterEvent("ADDON_LOADED")
+frame:RegisterEvent("PLAYER_LOGOUT")
+frame:SetScript("OnEvent", function(self, event, name)
+    if event == "PLAYER_LOGOUT" then
+        EmojiReactDB = nil -- ya va dentro de EmojiReactProfiles
+        return
+    end
+    if name ~= ADDON_NAME then return end
+    LoadProfiles()
 
     ns.InitChat()
     ns.InitReactions()
