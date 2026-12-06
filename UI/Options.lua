@@ -199,8 +199,9 @@ end
 local WHEEL, SLOT, RADIUS = 210, 52, 70
 -- Orden de la rueda del juego: 1 arriba, 2 izquierda, 3 abajo, 4 derecha
 local SLOT_OFFSETS = { { 0, RADIUS }, { -RADIUS, 0 }, { 0, -RADIUS }, { RADIUS, 0 } }
--- Cuadricula en una caja de 3 filas: las celdas encogen si no caben (hasta GRID_MIN)
-local GRID_ROWS, GRID_CELL, GRID_MIN, GRID_PAD = 3, 52, 36, 8
+-- Cuadricula por paginas: celdas de tamano fijo en GRID_ROWS filas, tantas columnas
+-- como quepan; abajo, flechas de pagina (tambien con la rueda del raton)
+local GRID_ROWS, GRID_CELL, GRID_PAD, GRID_NAV = 2, 52, 8, 26
 
 local function CreateReactions()
     local db = DB
@@ -248,6 +249,7 @@ local function CreateReactions()
 
     local slots, cells, tabs = {}, {}, {}
     local Refresh
+    local gridPage, gridPer = 1, 1
 
     local function Index(i) return (page - 1) * ns.SLOTS + (i or selected) end
 
@@ -292,22 +294,54 @@ local function CreateReactions()
     grid:SetBackdropColor(0, 0, 0, 0.5)
     grid:SetBackdropBorderColor(0.6, 0.6, 0.6, 0.8)
 
-    -- Columnas segun el ancho; si no caben en GRID_ROWS filas, celdas mas pequenas
+    grid:SetHeight(GRID_ROWS * GRID_CELL + 2 * GRID_PAD + GRID_NAV)
+
+    local function PageButton(dir)
+        local b = CreateFrame("Button", nil, grid)
+        b:SetSize(GRID_NAV, GRID_NAV)
+        local tex = "Interface\\Buttons\\UI-SpellbookIcon-" .. (dir < 0 and "Prev" or "Next") .. "Page-"
+        b:SetNormalTexture(tex .. "Up")
+        b:SetPushedTexture(tex .. "Down")
+        b:SetDisabledTexture(tex .. "Disabled")
+        b:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
+        return b
+    end
+    local gridNav = grid:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    gridNav:SetPoint("BOTTOM", 0, GRID_PAD + 6)
+    local prev, next = PageButton(-1), PageButton(1)
+    prev:SetPoint("RIGHT", gridNav, "LEFT", -6, 0)
+    next:SetPoint("LEFT", gridNav, "RIGHT", 6, 0)
+
+    -- Solo las celdas de la pagina que se ve, centradas en la caja
     local function LayoutGrid()
         local width = grid:GetWidth() - 2 * GRID_PAD
         if width <= 0 then return end
-        local cols = math.ceil(#cells / GRID_ROWS)
-        local size = math.max(GRID_MIN, math.min(GRID_CELL, math.floor(width / cols)))
-        cols = math.max(1, math.floor(width / size))
+        local cols = math.max(1, math.floor(width / GRID_CELL))
+        gridPer = cols * GRID_ROWS
+        local pages = math.ceil(#cells / gridPer)
+        gridPage = math.max(1, math.min(gridPage, pages))
+        local first = (gridPage - 1) * gridPer
+        local left = GRID_PAD + (width - cols * GRID_CELL) / 2
         for i, cell in ipairs(cells) do
-            cell:SetSize(size - 4, size - 4)
-            cell.mark:SetSize(size * 1.7, size * 1.7)
+            local k = i - 1 - first
+            cell:SetShown(k >= 0 and k < gridPer)
             cell:ClearAllPoints()
             cell:SetPoint("TOPLEFT", grid, "TOPLEFT",
-                GRID_PAD + 2 + (i - 1) % cols * size, -GRID_PAD - 2 - math.floor((i - 1) / cols) * size)
+                left + 2 + k % cols * GRID_CELL, -GRID_PAD - 2 - math.floor(k / cols) * GRID_CELL)
         end
-        grid:SetHeight(math.ceil(#cells / cols) * size + 2 * GRID_PAD)
+        gridNav:SetText(gridPage .. " / " .. pages)
+        prev:SetEnabled(db.reactions and gridPage > 1)
+        next:SetEnabled(db.reactions and gridPage < pages)
     end
+    local function TurnGrid(delta)
+        if not db.reactions then return end
+        gridPage = gridPage + delta
+        LayoutGrid()
+    end
+    prev:SetScript("OnClick", function() TurnGrid(-1) end)
+    next:SetScript("OnClick", function() TurnGrid(1) end)
+    grid:EnableMouseWheel(true)
+    grid:SetScript("OnMouseWheel", function(_, delta) TurnGrid(-delta) end)
     grid:SetScript("OnSizeChanged", LayoutGrid)
 
     for i, code in ipairs(ns.REACTIONS) do
@@ -315,6 +349,7 @@ local function CreateReactions()
         local back = cell:CreateTexture(nil, "BACKGROUND")
         back:SetColorTexture(1, 1, 1, 0.06)
         back:SetAllPoints()
+        cell:SetSize(GRID_CELL - 4, GRID_CELL - 4)
         cell:SetNormalTexture(ns.REACTION .. code)
         cell:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
         NewMark(cell, GRID_CELL * 1.7)
@@ -329,6 +364,7 @@ local function CreateReactions()
         end)
         cell:SetScript("OnLeave", function() GameTooltip:Hide() end)
         cell.code = code
+        cell.index = i
         cells[i] = cell
         reactionWidgets[#reactionWidgets + 1] = cell
     end
@@ -370,7 +406,11 @@ local function CreateReactions()
             slot.icon:SetTexture(ns.REACTION .. db.slots[Index(i)])
             Mark(slot, i == selected)
         end
-        for _, cell in ipairs(cells) do Mark(cell, cell.code == current) end
+        for _, cell in ipairs(cells) do
+            Mark(cell, cell.code == current)
+            -- La pagina de la cuadricula con la reaccion del hueco elegido
+            if cell.code == current then gridPage = math.ceil(cell.index / gridPer) end
+        end
         selectedText:SetText(L.SLOT_SELECTED:format(selected, ns.ReactionName(current)))
         -- Pestanas de las paginas que hay, y +/- detras de la ultima
         for p, tab in ipairs(tabs) do
@@ -382,6 +422,7 @@ local function CreateReactions()
         UpdateEnabled()
         add:SetEnabled(db.reactions and db.pages < ns.MAX_PAGES)
         remove:SetEnabled(db.reactions and db.pages > 1)
+        LayoutGrid()
     end
     ui.OnRefresh = Refresh
 

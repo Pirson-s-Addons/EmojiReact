@@ -27,6 +27,8 @@ ns.REACTIONS = {
     "gg", "wp", "ez", "1v1", "rip", "lol",
     "laugh", "clap2", "cry2", "angry2", "fire2", "celebrate", "cheerup",
     "hi", "kiss", "disrespect",
+    "alliance", "horde", "horde2", "lordaeron", "lich_king", "sabre", "axe", "poison_dagger",
+    "wand", "bomb", "repair",
 }
 -- Animadas: numero de fotogramas. El 1 es <nombre>.tga (el que sale en la rueda
 -- y en Opciones) y los demas <nombre>_2.tga, <nombre>_3.tga...
@@ -38,6 +40,8 @@ ns.REACTION_EMOTE = {
     ["1v1"] = "TAUNT", rip = "MOURN", lol = "ROFL", laugh = "LAUGH", clap2 = "CLAP", cry2 = "CRY",
     angry2 = "ANGRY", fire2 = "ROAR", celebrate = "VICTORY", cheerup = "CHEER",
     hi = "WAVE", kiss = "KISS", disrespect = "RUDE",
+    alliance = "SALUTE", horde = "SALUTE", horde2 = "SALUTE", lordaeron = "KNEEL", lich_king = "THREATEN",
+    sabre = "CHARGE", axe = "FLEX", poison_dagger = "GLOAT", wand = "POINT", bomb = "OPENFIRE", repair = "WORK",
 }
 ns.REACTION_VALID = {}
 for _, name in ipairs(ns.REACTIONS) do ns.REACTION_VALID[name] = true end

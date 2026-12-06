@@ -48,7 +48,7 @@
 
 - **Todos los emojis** (1.900 más sus tonos de piel) en el chat y en los bocadillos de /decir, /gritar y grupo, escritos como `:joy:` (códigos de Discord/Slack) o pegados.
 - **Panel de emojis como el de WhatsApp** desde un botón en la caja de chat: buscador en tu idioma, categorías, recientes y tonos de piel (clic derecho en un emoji).
-- **Reacciones con imágenes propias**, distintas de los emojis del chat, también de PvP (**GG, WP, EZ, 1V1, RIP, LOL**). Aparecen como los emojis de Fortnite: entran rebotando, se balancean y estallan al irse.
+- **Reacciones con imágenes propias**, distintas de los emojis del chat, también de PvP (**GG, WP, EZ, 1V1, RIP, LOL**) y de Warcraft (**Alianza, Horda, Lordaeron, Rey Exánime**, armas, bomba, reparar). Aparecen como los emojis de Fortnite: entran rebotando, se balancean y estallan al irse.
 - También convierte los emoticonos clásicos (`:)`, `:D`, `<3`...) sin tocar enlaces ni URLs.
 - Rueda de reacciones igual que la **Ping Wheel** del propio juego: mantén **la tecla que tú elijas** (tecla, combinación o botón del ratón), apunta con el ratón hacia una reacción y suelta; soltando en la X del centro se cancela. Páginas de 4 reacciones (una por cada 4 imágenes de reacción) que cambias con la rueda del ratón o con la tecla que elijas, todas elegidas por ti.
 - Los ajustes están en el panel del propio juego, **Opciones → AddOns**: tamaños, qué convertir, la tecla de la rueda, sus reacciones y la altura de tu propia reacción.
