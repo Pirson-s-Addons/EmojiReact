@@ -78,6 +78,12 @@
 - **Inside dungeons and raids** Blizzard does not let addons read chat or touch speech bubbles and friendly nameplates: there are no emojis in chat or bubbles, and your group's reactions show next to their party frame instead of above them.
 - Your own character has no nameplate, so your reaction is placed above the screen center. Adjust *Height above you* to your camera zoom.
 
+## Credits
+
+- **Reaction artwork**: **Nitiudul_04**, the addon's artist.
+- Chat emojis (and the default face reactions made from them): [Twemoji](https://github.com/jdecked/twemoji) (CC-BY 4.0).
+- Emoji data: [emojibase](https://emojibase.dev) (MIT).
+
 <br/>
 
 <p align="center"><a href="https://github.com/Pirson-s-Addons"><img src="https://raw.githubusercontent.com/Pirson-s-Addons/.github/main/profile/assets/readme-footer-en.svg" width="100%" alt="Part of Pirson's Addons. See all addons."/></a></p>

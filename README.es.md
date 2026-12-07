@@ -78,7 +78,11 @@
 - **Dentro de mazmorras y bandas** Blizzard no deja a los addons leer el chat ni tocar los bocadillos y las placas amistosas: ahí no hay emojis en el chat ni en los bocadillos, y las reacciones de tu grupo salen junto a su marco de grupo en vez de encima de ellos.
 - Tu personaje no tiene placa de nombre, así que tu reacción se coloca encima del centro de la pantalla. Ajusta *Altura sobre ti* a tu zoom de cámara.
 
-**Autor**: Pirson · [GitHub](https://github.com/Pirson-s-Addons) · [CurseForge](https://www.curseforge.com/members/pirson/projects) · Licencia MIT · Gráficos de los emojis: [Twemoji](https://github.com/jdecked/twemoji) (CC-BY 4.0) · Datos de los emojis: [emojibase](https://emojibase.dev) (MIT)
+## Créditos
+
+- **Dibujos de las reacciones**: **Nitiudul_04**, el artista del addon.
+- Emojis del chat (y las reacciones de caras por defecto hechas con ellos): [Twemoji](https://github.com/jdecked/twemoji) (CC-BY 4.0).
+- Datos de los emojis: [emojibase](https://emojibase.dev) (MIT).
 
 <br/>
 
