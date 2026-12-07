@@ -166,11 +166,24 @@ local function CreateGeneral()
     ui.Checkbox("chatEmojis", L.CHAT_EMOJIS, L.CHAT_EMOJIS_TOOLTIP, -88)
     ui.Checkbox("bubbleEmojis", L.BUBBLE_EMOJIS, L.BUBBLE_EMOJIS_TOOLTIP, -120)
     ui.Checkbox("emoticons", L.EMOTICONS, L.EMOTICONS_TOOLTIP, -152)
-    ui.Checkbox("pickerButton", L.PICKER_BUTTON, L.PICKER_BUTTON_TOOLTIP, -184, ns.ApplyPickerButton)
-    ui.Separator(-226)
+    ui.Checkbox("autocomplete", L.AUTOCOMPLETE, L.AUTOCOMPLETE_TOOLTIP, -184)
+    -- "Solo al escribir" cuelga del boton: sangrada y atenuada si el boton esta apagado
+    local typing
+    local function Dependent()
+        typing:SetEnabled(db.pickerButton)
+        typing:SetAlpha(db.pickerButton and 1 or 0.5)
+    end
+    ui.Checkbox("pickerButton", L.PICKER_BUTTON, L.PICKER_BUTTON_TOOLTIP, -216, function()
+        ns.ApplyPickerButton()
+        Dependent()
+    end)
+    typing = ui.Checkbox("pickerTyping", L.PICKER_TYPING, L.PICKER_TYPING_TOOLTIP, -248, ns.ApplyPickerButton)
+    typing:SetPoint("TOPLEFT", X + 20, -248)
+    ui.OnRefresh = Dependent
+    ui.Separator(-290)
 
     -- Tamanos, cada uno con una muestra de como se veran los emojis
-    ui.Header(-242, L.SIZES_HEADER)
+    ui.Header(-306, L.SIZES_HEADER)
     local SAMPLE = ":joy: :heart_eyes: :thumbsup: :fire:"
     local function Preview(slider, key)
         local fs = ui.panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
@@ -178,14 +191,14 @@ local function CreateGeneral()
         return function() fs:SetText(ns.Emojify(SAMPLE, db[key], false)) end
     end
     local chatPreview, bubblePreview
-    local chat = ui.Slider("chatSize", L.CHAT_SIZE, L.CHAT_SIZE_TOOLTIP, -290, 10, 32, 1,
+    local chat = ui.Slider("chatSize", L.CHAT_SIZE, L.CHAT_SIZE_TOOLTIP, -354, 10, 32, 1,
         function() if chatPreview then chatPreview() end end, true)
-    local bubble = ui.Slider("bubbleSize", L.BUBBLE_SIZE, L.BUBBLE_SIZE_TOOLTIP, -290, 10, 40, 1,
+    local bubble = ui.Slider("bubbleSize", L.BUBBLE_SIZE, L.BUBBLE_SIZE_TOOLTIP, -354, 10, 40, 1,
         function() if bubblePreview then bubblePreview() end end)
     chatPreview, bubblePreview = Preview(chat, "chatSize"), Preview(bubble, "bubbleSize")
-    ui.Separator(-390)
-    ui.ResetButton({ "chatEmojis", "bubbleEmojis", "emoticons", "pickerButton", "chatSize", "bubbleSize" },
-        -406, ns.ApplyPickerButton)
+    ui.Separator(-454)
+    ui.ResetButton({ "chatEmojis", "bubbleEmojis", "emoticons", "autocomplete", "pickerButton", "pickerTyping",
+        "chatSize", "bubbleSize" }, -470, ns.ApplyPickerButton)
     return ui.panel
 end
 

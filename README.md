@@ -46,8 +46,9 @@
 
 ## Features
 
-- **Every emoji** (1,900 plus skin tones) in chat and in /say, /yell and party speech bubbles, written as `:joy:` (Discord/Slack codes) or pasted.
-- **WhatsApp-style emoji panel** from a button inside the chat box: search in your language, categories, recently used and skin tones (right-click an emoji).
+- **Every emoji** (1,900 plus skin tones) in chat and in /say, /yell and party speech bubbles, written as `:joy:` or pasted. The codes are Discord's, so with a Discord ↔ guild chat bridge what you send shows up as an emoji on Discord too.
+- **Discord-style autocomplete**: type `:` and a few letters (`:mon`) and a list of matching emojis shows above the chat box. Tab completes, the arrow keys or the mouse wheel choose, click to pick one.
+- **WhatsApp-style emoji panel** from a button always shown next to the chat box (or only while typing, if you prefer): search in your language, categories, recently used and skin tones (right-click an emoji).
 - **Reactions with their own images**, separate from the chat emojis, including PvP ones (**GG, WP, EZ, 1V1, RIP, LOL**) and Warcraft ones (**Alliance, Horde, Lordaeron, Lich King**, weapons, bomb, repair). They pop in like Fortnite emojis: bounce in, wobble and burst away.
 - Classic emoticons (`:)`, `:D`, `<3`...) converted too, without touching links or URLs.
 - Reaction wheel that looks and works like the game's own **Ping Wheel**: hold **the key you choose** (keyboard, combination or mouse button), point the mouse towards a reaction and release; release on the center X to cancel. Pages of 4 reactions (one per 4 reaction images), switched with the mouse wheel or a key of your choice, all of them chosen by you.

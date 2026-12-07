@@ -15,6 +15,8 @@ ns.DEFAULTS = {
     bubbleEmojis = true,
     emoticons = true,
     pickerButton = true,
+    pickerTyping = false, -- el boton solo con la caja del chat abierta (al pulsar Intro)
+    autocomplete = true, -- lista de codigos al escribir ":mon" (UI/Autocomplete.lua)
     chatSize = 16,
     bubbleSize = 22,
     reactions = true,
@@ -73,6 +75,7 @@ local function UseProfile(name)
     ns.db = store.profiles[name]
     EmojiReactDB = ns.db
     Normalize(ns.db)
+    if ns.ApplyPickerButton then ns.ApplyPickerButton() end
 end
 
 local function LoadProfiles()
@@ -137,6 +140,7 @@ frame:SetScript("OnEvent", function(self, event, name)
     LoadProfiles()
 
     ns.InitChat()
+    ns.InitAutocomplete()
     ns.InitReactions()
     ns.CreateOptions()
     self:UnregisterEvent("ADDON_LOADED")

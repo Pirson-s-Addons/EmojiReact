@@ -6,8 +6,9 @@ local ADDON_NAME, ns = ...
 -- WoW no pinta emojis Unicode: cada emoji es una imagen del addon y el texto
 -- se cambia por su textura |T...|t.
 --   * Chat: TODOS los emojis de Twemoji con sus tonos de piel (Data/EmojiData.lua,
---     img/emoji/<fichero>.tga, 32x32). Se escriben como :codigo: (los de
---     Discord/Slack) o pegando el emoji Unicode.
+--     img/emoji/<fichero>.tga, 32x32). Se escriben como :codigo: (el de
+--     Discord: el panel inserta ese, y los alias viejos se siguen leyendo) o
+--     pegando el emoji Unicode.
 --   * Reacciones: otra coleccion, la lista corta ns.REACTIONS de imagenes propias
 --     (img/reaction/<nombre>.tga, 128x128).
 -- Imagenes de Twemoji (CC-BY 4.0), ver CREDITS.txt. Datos de emojibase (MIT).
@@ -103,6 +104,12 @@ for _, e in ipairs(ns.EMOJI_DATA) do
                 BY_CODE[code] = BY_CODE[code] or toneFile
             end
             CODE_OF[toneFile] = e[3] .. "_tone" .. t
+            -- Los que Discord nombra de otra forma (man_tone1_beard)
+            local own = ns.EMOJI_TONE_CODES and ns.EMOJI_TONE_CODES[toneFile]
+            if own then
+                for _, code in ipairs(own) do BY_CODE[code] = toneFile end
+                CODE_OF[toneFile] = own[1]
+            end
             BASE_OF[toneFile] = file
             AddSequence(toneFile)
         end

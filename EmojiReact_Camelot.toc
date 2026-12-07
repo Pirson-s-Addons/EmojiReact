@@ -1,5 +1,5 @@
 ## Interface: 16001
-## Version: 1.10
+## Version: 1.11
 ## Author: Pirson
 ## IconTexture: Interface\AddOns\EmojiReact\img\logo_er
 ## Title: |cffd597ffEmoji & React|r
@@ -146,5 +146,6 @@ Core/Reactions.lua
 UI/About.lua
 UI/Wheel.lua
 UI/EmojiPicker.lua
+UI/Autocomplete.lua
 UI/Options.lua
 Core/EmojiReact.lua

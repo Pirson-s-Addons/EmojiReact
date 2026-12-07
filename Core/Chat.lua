@@ -18,6 +18,10 @@ local CHAT_EVENTS = {
     "SAY", "YELL", "EMOTE", "PARTY", "PARTY_LEADER", "RAID", "RAID_LEADER", "RAID_WARNING",
     "INSTANCE_CHAT", "INSTANCE_CHAT_LEADER", "GUILD", "OFFICER", "WHISPER", "WHISPER_INFORM",
     "BN_WHISPER", "BN_WHISPER_INFORM", "CHANNEL", "COMMUNITIES_CHANNEL",
+    -- Canal de Discord de la hermandad. Ojo: lo que se escribe en Discord llega
+    -- (tambien por GUILD) como cadena protegida |Kx1|k que un addon no puede leer:
+    -- sus emojis no se pueden pintar (medido en la beta, ver docs del addon)
+    "GUILD_DISCORD",
 }
 -- Los mensajes que pueden salir en bocadillo
 local BUBBLE_EVENTS = { "CHAT_MSG_SAY", "CHAT_MSG_YELL", "CHAT_MSG_PARTY", "CHAT_MSG_PARTY_LEADER" }
@@ -112,7 +116,17 @@ function ns.ChatEditBox()
     return ChatFrame1EditBox or (DEFAULT_CHAT_FRAME and DEFAULT_CHAT_FRAME.editBox)
 end
 
+-- Siempre a la vista, en el sitio de la caja del chat aunque este cerrada (un
+-- marco oculto sigue colocado), o, con "Solo al escribir", dentro de la caja:
+-- se ve y se oculta con ella.
 function ns.ApplyPickerButton()
+    if not pickerButton then return end -- antes de InitChat (al cargar el perfil)
+    local editBox = ns.ChatEditBox()
+    if editBox then
+        pickerButton:SetParent(ns.db.pickerTyping and editBox or UIParent)
+        pickerButton:SetFrameStrata(editBox:GetFrameStrata())
+        pickerButton:SetFrameLevel(editBox:GetFrameLevel() + 10)
+    end
     pickerButton:SetShown(ns.db.pickerButton and not pickerButton.noEditBox)
 end
 
@@ -135,8 +149,7 @@ function ns.InitChat()
     local editBox = ns.ChatEditBox()
     pickerButton = CreateFrame("Button", nil, editBox or UIParent)
     pickerButton:SetSize(18, 18)
-    pickerButton:SetPoint("RIGHT", -6, 0)
-    pickerButton:SetFrameLevel((editBox or UIParent):GetFrameLevel() + 10)
+    pickerButton:SetPoint("RIGHT", editBox or UIParent, "RIGHT", -6, 0)
     pickerButton:SetNormalTexture(ns.EMOJI .. "1f604")
     pickerButton:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
     pickerButton:RegisterForClicks("LeftButtonDown")
@@ -144,3 +157,4 @@ function ns.InitChat()
     pickerButton.noEditBox = not editBox
     ns.ApplyPickerButton()
 end
+
