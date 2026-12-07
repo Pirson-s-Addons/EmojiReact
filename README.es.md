@@ -11,7 +11,10 @@
 
 <table>
 <tr>
-<td align="center" width="50%"><img src="https://media.forgecdn.net/attachments/2164/757/reacciones-gif.gif" alt="Reacciones en movimiento"><br><sub>Reacciones en movimiento</sub></td>
+<td align="center" colspan="2"><img src="https://media.forgecdn.net/attachments/2164/757/reacciones-gif.gif" alt="Reacciones en movimiento"><br><sub>Reacciones en movimiento</sub></td>
+</tr>
+<tr>
+<td align="center" width="50%"><img src="https://media.forgecdn.net/attachments/2355/199/autocomplete-png.png" alt="Autocompletar como en Discord"><br><sub>Autocompletar como en Discord</sub></td>
 <td align="center" width="50%"><img src="https://media.forgecdn.net/attachments/2024/449/screenshot_1-png.png" alt="Panel de emojis"><br><sub>Panel de emojis</sub></td>
 </tr>
 <tr>
@@ -71,6 +74,7 @@
 ## Notas
 
 - El mensaje se sigue enviando como texto (`:joy:`): quien no tenga el addon ve el texto, como con cualquier addon de emojis.
+- **Puente Discord ↔ chat de hermandad**: los códigos son los de Discord, así que los emojis que envías en /g desde WoW salen como emojis también en Discord. Al revés no se puede: Blizzard entrega lo escrito en Discord como texto protegido que ningún addon puede leer, y el juego pone «Ha enviado un emoji».
 - **Dentro de mazmorras y bandas** Blizzard no deja a los addons leer el chat ni tocar los bocadillos y las placas amistosas: ahí no hay emojis en el chat ni en los bocadillos, y las reacciones de tu grupo salen junto a su marco de grupo en vez de encima de ellos.
 - Tu personaje no tiene placa de nombre, así que tu reacción se coloca encima del centro de la pantalla. Ajusta *Altura sobre ti* a tu zoom de cámara.
 

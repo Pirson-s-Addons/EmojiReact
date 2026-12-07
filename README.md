@@ -11,7 +11,10 @@
 
 <table>
 <tr>
-<td align="center" width="50%"><img src="https://media.forgecdn.net/attachments/2164/757/reacciones-gif.gif" alt="Reactions in motion"><br><sub>Reactions in motion</sub></td>
+<td align="center" colspan="2"><img src="https://media.forgecdn.net/attachments/2164/757/reacciones-gif.gif" alt="Reactions in motion"><br><sub>Reactions in motion</sub></td>
+</tr>
+<tr>
+<td align="center" width="50%"><img src="https://media.forgecdn.net/attachments/2355/199/autocomplete-png.png" alt="Discord-style autocomplete"><br><sub>Discord-style autocomplete</sub></td>
 <td align="center" width="50%"><img src="https://media.forgecdn.net/attachments/2024/449/screenshot_1-png.png" alt="Emoji panel"><br><sub>Emoji panel</sub></td>
 </tr>
 <tr>
@@ -71,6 +74,7 @@
 ## Notes
 
 - Messages are still sent as text (`:joy:`): players without the addon see the text, as with any emoji addon.
+- **Discord ↔ guild chat bridge**: the codes are Discord's, so emojis you send in /g from WoW show up as emojis on Discord too. The other way round can't be done: Blizzard delivers whatever is written on Discord as protected text that no addon can read, so the game shows "Sent an emoji".
 - **Inside dungeons and raids** Blizzard does not let addons read chat or touch speech bubbles and friendly nameplates: there are no emojis in chat or bubbles, and your group's reactions show next to their party frame instead of above them.
 - Your own character has no nameplate, so your reaction is placed above the screen center. Adjust *Height above you* to your camera zoom.
 
