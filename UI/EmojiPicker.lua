@@ -190,10 +190,17 @@ local function Shown(base)
     return tone and tones and tones[tone] or base
 end
 
+local target -- caja que abrio el panel (la de la ventana de la hermandad); nil = chat
+
 local function Insert(file)
     local text = ":" .. ns.CodeOf(file) .. ": "
-    local editBox = ChatFrameUtil.GetActiveWindow()
-    if editBox then editBox:Insert(text) else ChatFrameUtil.OpenChat(text) end
+    if target and target:IsVisible() then
+        target:SetFocus()
+        target:Insert(text)
+    else
+        local editBox = ChatFrameUtil.GetActiveWindow()
+        if editBox then editBox:Insert(text) else ChatFrameUtil.OpenChat(text) end
+    end
     local recent = ns.db.recent
     for i = #recent, 1, -1 do
         if recent[i] == file then table.remove(recent, i) end
@@ -363,14 +370,15 @@ end)
 picker:SetScript("OnHide", function() tonePopup:Hide() end)
 
 -- Abre/cierra el panel encima de la caja del chat
-function ns.TogglePicker()
-    if picker:IsShown() then
+function ns.TogglePicker(box)
+    if picker:IsShown() and target == box then
         picker:Hide()
         return
     end
+    target = box
     -- Encima de la caja de chat aunque este oculta: sigue colocada en su sitio
     -- (Chattynator la oculta mientras no escribes). Sin caja, abajo a la izquierda.
-    local editBox = ns.ChatEditBox()
+    local editBox = box or ns.ChatEditBox()
     picker:ClearAllPoints()
     if editBox then
         picker:SetPoint("BOTTOMRIGHT", editBox, "TOPRIGHT", 0, 4)

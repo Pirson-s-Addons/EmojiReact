@@ -110,7 +110,7 @@ local function UpdateBubbles()
     end
 end
 
-local pickerButton
+local pickerButton, communitiesButton
 
 function ns.ChatEditBox()
     return ChatFrame1EditBox or (DEFAULT_CHAT_FRAME and DEFAULT_CHAT_FRAME.editBox)
@@ -128,11 +128,91 @@ function ns.ApplyPickerButton()
         pickerButton:SetFrameLevel(editBox:GetFrameLevel() + 10)
     end
     pickerButton:SetShown(ns.db.pickerButton and not pickerButton.noEditBox)
+    if communitiesButton then communitiesButton:SetShown(ns.db.pickerButton) end
+end
+
+-- Chat de la ventana Hermandad y comunidades: pinta los mensajes de C_Club por
+-- su cuenta (CommunitiesChatMixin:FormatMessage), sin pasar por los filtros del
+-- chat. Su marco de mensajes solo deja a los addons lo de
+-- ScrollingMessageFrameSecureMixin (no hay ForEachMessage): se cambian las
+-- lineas con TransformMessages en el fotograma siguiente a cada AddMessage.
+-- ponytail: cache sin limite (una entrada por linea distinta vista en la sesion)
+local cache, cacheKey = {}, nil
+local function Converted(msg)
+    local db = ns.db
+    local key = db.chatSize .. (db.emoticons and "e" or "")
+    if key ~= cacheKey then cache, cacheKey = {}, key end
+    local c = cache[msg]
+    if c == nil then
+        c = ns.Emojify(msg, db.chatSize, db.emoticons)
+        if c == msg then c = false end
+        cache[msg] = c
+    end
+    return c
+end
+function ns.EmojifyMessageFrame(frame)
+    if not ns.db.chatEmojis then return end
+    frame:TransformMessages(function(msg)
+        return type(msg) == "string" and CanAccess(msg) and Converted(msg) and true or false
+    end, function(msg, ...)
+        return Converted(msg), ...
+    end)
+end
+
+-- Boton de emojis: al pulsar (no al soltar), por si la caja se oculta al perder el foco
+local function PickerButton(parent, onClick)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(18, 18)
+    b:SetPoint("RIGHT", parent, "RIGHT", -6, 0)
+    b:SetNormalTexture(ns.EMOJI .. "1f604")
+    b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+    b:RegisterForClicks("LeftButtonDown")
+    b:SetScript("OnClick", onClick)
+    return b
+end
+
+local function HookCommunities()
+    local chat = CommunitiesFrame and CommunitiesFrame.Chat
+    local frame = chat and chat.MessageFrame
+    if not frame or not frame.TransformMessages then return end
+    local pending
+    local function Schedule()
+        if pending then return end
+        pending = true
+        C_Timer.After(0, function()
+            pending = false
+            ns.EmojifyMessageFrame(frame)
+        end)
+    end
+    -- CommunitiesChatMixin:AddMessage pinta cada mensaje (nuevos, historial y al reabrir)
+    hooksecurefunc(chat, "AddMessage", Schedule)
+    Schedule()
+    -- Su caja de escribir: boton de emojis y autocompletar
+    local box = CommunitiesFrame.ChatEditBox
+    if box then
+        communitiesButton = PickerButton(box, function() ns.TogglePicker(box) end)
+        ns.ApplyPickerButton()
+        ns.AutocompleteHook(box)
+    end
 end
 
 function ns.InitChat()
     for _, event in ipairs(CHAT_EVENTS) do
         ChatFrameUtil.AddMessageEventFilter("CHAT_MSG_" .. event, ChatFilter)
+    end
+
+    -- La ventana de la hermandad se carga cuando se abre por primera vez
+    if C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("Blizzard_Communities") then
+        HookCommunities()
+    else
+        local waiter = CreateFrame("Frame")
+        waiter:RegisterEvent("ADDON_LOADED")
+        waiter:SetScript("OnEvent", function(self, _, name)
+            if name == "Blizzard_Communities" then
+                self:UnregisterAllEvents()
+                HookCommunities()
+            end
+        end)
     end
 
     local bubbles = CreateFrame("Frame")
@@ -147,13 +227,7 @@ function ns.InitChat()
     -- el boton responde al pulsar (no al soltar) y hay otras dos formas de abrir
     -- el panel: /emoji panel y su atajo de teclado (Bindings.xml).
     local editBox = ns.ChatEditBox()
-    pickerButton = CreateFrame("Button", nil, editBox or UIParent)
-    pickerButton:SetSize(18, 18)
-    pickerButton:SetPoint("RIGHT", editBox or UIParent, "RIGHT", -6, 0)
-    pickerButton:SetNormalTexture(ns.EMOJI .. "1f604")
-    pickerButton:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
-    pickerButton:RegisterForClicks("LeftButtonDown")
-    pickerButton:SetScript("OnClick", function() ns.TogglePicker() end)
+    pickerButton = PickerButton(editBox or UIParent, function() ns.TogglePicker() end)
     pickerButton.noEditBox = not editBox
     ns.ApplyPickerButton()
 end

@@ -49,7 +49,7 @@
 
 ## Funciones
 
-- **Todos los emojis** (1.900 más sus tonos de piel) en el chat y en los bocadillos de /decir, /gritar y grupo, escritos como `:joy:` o pegados. Los códigos son los de Discord: con un puente Discord ↔ chat de hermandad, lo que envías sale como emoji también en Discord.
+- **Todos los emojis** (1.900 más sus tonos de piel) en el chat y en los bocadillos de /decir, /gritar y grupo, escritos como `:joy:` o pegados, también en el chat de la ventana Hermandad y comunidades (con su botón de emojis y su autocompletado). Los códigos son los de Discord: con un puente Discord ↔ chat de hermandad, lo que envías sale como emoji también en Discord.
 - **Autocompletar como en Discord**: escribe `:` y unas letras (`:mon`) y encima de la caja del chat sale la lista de emojis que coinciden. Tab completa, las flechas o la rueda del ratón eligen, y con un clic eliges uno.
 - **Panel de emojis como el de WhatsApp** desde un botón siempre a la vista junto a la caja de chat (o solo al escribir, si lo prefieres): buscador en tu idioma, categorías, recientes y tonos de piel (clic derecho en un emoji).
 - **Reacciones con imágenes propias**, distintas de los emojis del chat, también de PvP (**GG, WP, EZ, 1V1, RIP, LOL**) y de Warcraft (**Alianza, Horda, Lordaeron, Rey Exánime**, armas, bomba, reparar). Aparecen como los emojis de Fortnite: entran rebotando, se balancean y estallan al irse.

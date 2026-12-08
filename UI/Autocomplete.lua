@@ -238,6 +238,11 @@ local function Hook(editBox)
         if box == self and not list:IsMouseOver() then list:Hide() end
     end)
     editBox:HookScript("OnHide", function(self) if box == self then list:Hide() end end)
+    -- Cajas sin gancho de Tab (la de la ventana de la hermandad no usa Tab). En las
+    -- del chat ChatEdit_CustomTabPressed ya completo y cerro la lista: no hace nada.
+    editBox:HookScript("OnTabPressed", function(self)
+        if box == self and list:IsShown() then Complete(selected) end
+    end)
 end
 
 ns.AutocompleteHook = Hook -- para los tests (una caja de chat de mentira)
