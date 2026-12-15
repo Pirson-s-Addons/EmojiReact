@@ -454,7 +454,7 @@ local function CreateReactions()
         for _, cell in ipairs(cells) do
             Mark(cell, cell.code == current)
             -- La pagina de la cuadricula con la reaccion del hueco elegido
-            if cell.code == current and cell.index and (not gridStyle or (ns.REACTION_STYLE[cell.code] or "SIMPLE") == gridStyle) then
+            if cell.code == current and type(cell.index) == "number" and (not gridStyle or (ns.REACTION_STYLE[cell.code] or "SIMPLE") == gridStyle) then
                 gridPage = math.ceil(cell.index / gridPer)
             end
         end

@@ -18,7 +18,10 @@ local L = ns.L
 ns.SLOTS = 4
 -- Paginas por defecto: las justas para todas las reacciones. El jugador anade
 -- o quita paginas en Opciones > Reacciones (ns.AddPage / ns.RemovePage).
-ns.PAGES = math.max(1, math.ceil(#ns.REACTIONS / ns.SLOTS))
+-- Las _simple (copias de estilo) no cuentan: si no, las paginas por defecto llegan a MAX_PAGES
+local base = 0
+for _, code in ipairs(ns.REACTIONS) do if not code:find("_simple$") then base = base + 1 end end
+ns.PAGES = math.max(1, math.ceil(base / ns.SLOTS))
 ns.MAX_PAGES = 10
 
 -- Reaccion por defecto del hueco i: las reacciones en orden, repitiendo
