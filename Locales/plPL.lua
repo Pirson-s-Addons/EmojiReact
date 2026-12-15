@@ -145,6 +145,10 @@ L["REACTION_poison_dagger"] = "Trucizna"
 L["REACTION_wand"] = "Różdżka"
 L["REACTION_bomb"] = "Bomba"
 L["REACTION_repair"] = "Naprawa"
+L["STYLE_ALL"] = "Wszystkie"
+L["STYLE_SIMPLE"] = "Proste"
+L["STYLE_WARCRAFT"] = "Warcraft"
+L["STYLE_TOOLTIP"] = "Pokazuj tylko reakcje w tym stylu. Dodaj do koła ulubione, w dowolnym stylu."
 
 -- Reacciones automaticas
 L["AUTO_TAB"] = "Automatyczne"

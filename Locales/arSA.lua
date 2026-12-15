@@ -145,6 +145,10 @@ L["REACTION_poison_dagger"] = "سم"
 L["REACTION_wand"] = "عصا سحرية"
 L["REACTION_bomb"] = "قنبلة"
 L["REACTION_repair"] = "إصلاح"
+L["STYLE_ALL"] = "الكل"
+L["STYLE_SIMPLE"] = "بسيط"
+L["STYLE_WARCRAFT"] = "Warcraft"
+L["STYLE_TOOLTIP"] = "اعرض تفاعلات هذا النمط فقط. أضف إلى العجلة ما يعجبك منها بأي نمط."
 
 -- Reacciones automaticas
 L["AUTO_TAB"] = "تلقائية"
