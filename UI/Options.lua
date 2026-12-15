@@ -4,19 +4,18 @@ local L = ns.L
 -- ==========================================
 -- OPCIONES
 -- ==========================================
--- Raiz "Acerca de" (UI/About.lua) y, colgando de ella, dos paneles propios con
--- la plantilla de todos los addons de Pirson (titulo, logo con version,
--- secciones en morado y "Valores por defecto"):
+-- Raiz "Acerca de" (UI/About.lua) y, colgando de ella, paneles propios con
+-- titulo, logo con version, tarjetas (caja oscura con su titulo), filas
+-- "etiqueta | control", deslizadores modernos y "Valores por defecto", todo
+-- dentro de un marco con desplazamiento:
 --   * General: el chat.
 --   * Reacciones: la rueda a la vista para elegir la reaccion de cada hueco,
 --     paginas que se anaden y se quitan, y el resto de ajustes de reacciones.
 
-local HEADER = "|cffC47FF3"
-local GOLD = "|cffffff00"
 -- Margen izquierdo y derecho iguales (el del logo); la columna de la derecha va
 -- pegada al borde derecho y todo se reajusta al cambiar el ancho de la ventana.
-local X, RIGHT = 16, 38
-local SLIDER_W = 240
+local X, RIGHT = 16, 16
+local INNER = X + 14 -- dentro de una tarjeta
 -- Los paneles leen y escriben siempre el perfil activo (ns.db cambia al cambiar de perfil)
 local DB = setmetatable({}, {
     __index = function(_, key) return ns.db[key] end,
@@ -36,36 +35,42 @@ end
 -- Cada control se apunta en ui.widgets y se refresca en OnShow.
 local function NewPanel(titleText)
     local db = DB
-    local panel = CreateFrame("Frame")
-    panel:Hide() -- nace oculto: si no, el Show() al abrir la categoria no dispara OnShow
-    local ui = { panel = panel, widgets = {}, labels = {} }
+    -- Lo que se registra es el lienzo; el contenido va en un marco con desplazamiento
+    -- para que nada se salga por abajo si la ventana de Opciones es baja
+    local canvas = CreateFrame("Frame")
+    canvas:Hide() -- nace oculto: si no, el Show() al abrir la categoria no dispara OnShow
+    local scroll = CreateFrame("ScrollFrame", nil, canvas, "ScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT")
+    scroll:SetPoint("BOTTOMRIGHT", -24, 4)
+    if scroll.ScrollBar and scroll.ScrollBar.SetHideIfUnscrollable then scroll.ScrollBar:SetHideIfUnscrollable(true) end
+    local panel = CreateFrame("Frame", nil, scroll)
+    panel:SetSize(1, 1)
+    scroll:SetScrollChild(panel)
+    scroll:SetScript("OnSizeChanged", function(_, width) panel:SetWidth(width) end)
+    local ui = { panel = panel, canvas = canvas, widgets = {}, labels = {} }
+    function ui.SetHeight(height) panel:SetHeight(height) end
+    -- Texto bajo el titulo, sin meterse bajo el logo
+    function ui.Description(text)
+        local fs = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+        fs:SetPoint("TOPLEFT", X, -56)
+        fs:SetPoint("RIGHT", ui.logo, "LEFT", -20, 0)
+        fs:SetJustifyH("LEFT")
+        fs:SetText(text)
+        return fs
+    end
 
     -- Los textos de la columna izquierda no pueden meterse bajo los deslizadores
     local function FitLabels()
-        local width = math.max(120, panel:GetWidth() - X - RIGHT - SLIDER_W - 60)
+        local width = math.max(120, panel:GetWidth() - INNER - RIGHT - 40)
         for _, label in ipairs(ui.labels) do label:SetWidth(width) end
     end
     panel:SetScript("OnSizeChanged", FitLabels)
 
-    function ui.Header(y, text)
-        local fs = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-        fs:SetPoint("TOPLEFT", X, y)
-        fs:SetText(HEADER .. text .. "|r")
-        return fs
-    end
-
-    function ui.Separator(y)
-        local line = panel:CreateTexture(nil, "ARTWORK")
-        line:SetColorTexture(1, 1, 1, 0.1)
-        line:SetHeight(1)
-        line:SetPoint("TOPLEFT", X, y)
-        line:SetPoint("TOPRIGHT", -RIGHT, y)
-    end
-
     function ui.Checkbox(key, label, tooltip, y, onChange)
         local cb = CreateFrame("CheckButton", "EmojiReact_" .. key, panel, "InterfaceOptionsCheckButtonTemplate")
-        cb:SetPoint("TOPLEFT", X, y)
+        cb:SetPoint("TOPLEFT", INNER - 4, y)
         local text = _G[cb:GetName() .. "Text"]
+        text:SetFontObject("GameFontHighlight")
         text:SetText(label)
         text:SetJustifyH("LEFT")
         ui.labels[#ui.labels + 1] = text
@@ -79,31 +84,97 @@ local function NewPanel(titleText)
         return cb
     end
 
-    -- En la columna de la derecha, o en la izquierda con left = true
-    function ui.Slider(key, label, tooltip, y, min, max, step, onChange, left)
-        local slider = CreateFrame("Slider", "EmojiReact_" .. key, panel, "OptionsSliderTemplate")
-        if left then slider:SetPoint("TOPLEFT", X + 10, y) else slider:SetPoint("TOPRIGHT", -RIGHT, y) end
-        slider:SetWidth(SLIDER_W)
+    -- Tarjeta: caja oscura con borde fino y su titulo dentro, a todo el ancho
+    function ui.Card(y, height, title)
+        local card = CreateFrame("Frame", nil, panel, "BackdropTemplate")
+        card:SetPoint("TOPLEFT", X, y)
+        card:SetPoint("TOPRIGHT", -RIGHT, y)
+        card:SetHeight(height)
+        card:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+        card:SetBackdropColor(0, 0, 0, 0.35)
+        card:SetBackdropBorderColor(1, 1, 1, 0.12)
+        local fs = card:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+        fs:SetPoint("TOPLEFT", 14, -10)
+        fs:SetText(title)
+        return card
+    end
+
+    -- Boton segmentado (como los de otros paneles): fondo gris, el elegido en dorado
+    function ui.Segment(parent, text, width, tooltip, onClick)
+        local tab = CreateFrame("Button", nil, parent)
+        tab:SetSize(width, 22)
+        tab:SetNormalFontObject("GameFontHighlightSmall")
+        tab:SetDisabledFontObject("GameFontDisableSmall")
+        tab:SetText(text)
+        tab.bg = tab:CreateTexture(nil, "BACKGROUND")
+        tab.bg:SetAllPoints()
+        local hl = tab:CreateTexture(nil, "HIGHLIGHT")
+        hl:SetColorTexture(1, 1, 1, 0.08)
+        hl:SetAllPoints()
+        function tab:LockHighlight()
+            self.bg:SetColorTexture(0.45, 0.36, 0.08, 0.9)
+            self:SetNormalFontObject("GameFontNormalSmall")
+        end
+        function tab:UnlockHighlight()
+            self.bg:SetColorTexture(0.15, 0.15, 0.15, 0.9)
+            self:SetNormalFontObject("GameFontHighlightSmall")
+        end
+        tab:UnlockHighlight()
+        tab:SetScript("OnClick", onClick)
+        if tooltip then AddTooltip(tab, tooltip) end
+        return tab
+    end
+
+    -- Etiqueta de fila, a la izquierda de su control
+    function ui.RowLabel(parent, x, y, text, width)
+        local fs = parent:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+        fs:SetPoint("TOPLEFT", x, y)
+        fs:SetWidth(width)
+        fs:SetJustifyH("LEFT")
+        fs:SetWordWrap(false)
+        fs:SetText(text)
+        return fs
+    end
+
+    -- Deslizador moderno (MinimalSliderTemplate) con flechas y el valor a la derecha
+    function ui.Slider(parent, key, label, tooltip, x, y, min, max, step, onChange)
+        -- De derecha a izquierda, pegado al borde derecho de parent: valor, flecha,
+        -- barra, flecha; la etiqueta ocupa lo que queda (con "..." si no cabe)
+        local value = parent:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+        value:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -14, y)
+        value:SetWidth(40)
+        value:SetJustifyH("RIGHT")
+        local slider = CreateFrame("Slider", nil, parent, "MinimalSliderTemplate")
+        slider:SetPoint("RIGHT", value, "LEFT", -22, 0)
+        slider:SetSize(110, 16)
         slider:SetMinMaxValues(min, max)
         slider:SetValueStep(step)
         slider:SetObeyStepOnDrag(true)
-        local name = slider:GetName()
-        _G[name .. "Low"]:SetText(min)
-        _G[name .. "High"]:SetText(max)
-        local function Label() _G[name .. "Text"]:SetText(label .. ": " .. db[key]) end
-        slider:SetScript("OnValueChanged", function(_, value)
-            value = math.floor(value / step + 0.5) * step
-            if value == db[key] then return end
-            db[key] = value
-            Label()
-            if onChange then onChange() end
-        end)
-        AddTooltip(slider, tooltip)
-        slider.Refresh = function(self)
-            self:SetValue(db[key])
-            Label()
+        local function Show() value:SetText(("%g"):format(db[key])) end
+        local function Set(v)
+            v = math.floor(math.min(max, math.max(min, v)) / step + 0.5) * step
+            if v == db[key] then return end
+            db[key] = v
+            Show()
             if onChange then onChange() end
         end
+        slider:SetScript("OnValueChanged", function(_, v) Set(v) end)
+        local function Stepper(dir, atlas)
+            local b = CreateFrame("Button", nil, parent)
+            b:SetSize(12, 16)
+            b:SetNormalAtlas(atlas)
+            b:SetPoint(dir < 0 and "RIGHT" or "LEFT", slider, dir < 0 and "LEFT" or "RIGHT", dir < 0 and -3 or 3, 0)
+            b:SetScript("OnClick", function() Set(db[key] + dir * step) slider:SetValue(db[key]) end)
+            slider.steppers[#slider.steppers + 1] = b
+        end
+        slider.steppers = {}
+        Stepper(-1, "Minimal_SliderBar_Button_Left")
+        Stepper(1, "Minimal_SliderBar_Button_Right")
+        local text = ui.RowLabel(parent, x, y, label, 10)
+        text:SetPoint("RIGHT", slider.steppers[1], "LEFT", -8, 0)
+        AddTooltip(slider, tooltip)
+        slider.value = value
+        slider.Refresh = function(self) self:SetValue(db[key]) Show() if onChange then onChange() end end
         ui.widgets[#ui.widgets + 1] = slider
         return slider
     end
@@ -122,7 +193,7 @@ local function NewPanel(titleText)
         for _, widget in ipairs(ui.widgets) do widget:Refresh() end
         if ui.OnRefresh then ui.OnRefresh() end
     end
-    panel:SetScript("OnShow", ui.Refresh)
+    canvas:SetScript("OnShow", ui.Refresh)
 
     -- "Valores por defecto" de los ajustes de este panel
     function ui.ResetButton(keys, y, after)
@@ -162,44 +233,50 @@ end
 local function CreateGeneral()
     local db = DB
     local ui = NewPanel(L.OPTIONS_TITLE)
-    ui.Header(-60, L.CHAT_HEADER)
-    ui.Checkbox("chatEmojis", L.CHAT_EMOJIS, L.CHAT_EMOJIS_TOOLTIP, -88)
-    ui.Checkbox("bubbleEmojis", L.BUBBLE_EMOJIS, L.BUBBLE_EMOJIS_TOOLTIP, -120)
-    ui.Checkbox("emoticons", L.EMOTICONS, L.EMOTICONS_TOOLTIP, -152)
-    ui.Checkbox("autocomplete", L.AUTOCOMPLETE, L.AUTOCOMPLETE_TOOLTIP, -184)
+    ui.Description(L.ABOUT_DESC)
+
+    ui.Card(-140, 210, L.CHAT_HEADER)
+    ui.Checkbox("chatEmojis", L.CHAT_EMOJIS, L.CHAT_EMOJIS_TOOLTIP, -168)
+    ui.Checkbox("bubbleEmojis", L.BUBBLE_EMOJIS, L.BUBBLE_EMOJIS_TOOLTIP, -196)
+    ui.Checkbox("emoticons", L.EMOTICONS, L.EMOTICONS_TOOLTIP, -224)
+    ui.Checkbox("autocomplete", L.AUTOCOMPLETE, L.AUTOCOMPLETE_TOOLTIP, -252)
     -- "Solo al escribir" cuelga del boton: sangrada y atenuada si el boton esta apagado
     local typing
     local function Dependent()
         typing:SetEnabled(db.pickerButton)
         typing:SetAlpha(db.pickerButton and 1 or 0.5)
     end
-    ui.Checkbox("pickerButton", L.PICKER_BUTTON, L.PICKER_BUTTON_TOOLTIP, -216, function()
+    ui.Checkbox("pickerButton", L.PICKER_BUTTON, L.PICKER_BUTTON_TOOLTIP, -280, function()
         ns.ApplyPickerButton()
         Dependent()
     end)
-    typing = ui.Checkbox("pickerTyping", L.PICKER_TYPING, L.PICKER_TYPING_TOOLTIP, -248, ns.ApplyPickerButton)
-    typing:SetPoint("TOPLEFT", X + 20, -248)
+    typing = ui.Checkbox("pickerTyping", L.PICKER_TYPING, L.PICKER_TYPING_TOOLTIP, -308, ns.ApplyPickerButton)
+    typing:SetPoint("TOPLEFT", INNER + 16, -308)
     ui.OnRefresh = Dependent
-    ui.Separator(-290)
 
     -- Tamanos, cada uno con una muestra de como se veran los emojis
-    ui.Header(-306, L.SIZES_HEADER)
+    ui.Card(-362, 104, L.SIZES_HEADER)
     local SAMPLE = ":joy: :heart_eyes: :thumbsup: :fire:"
-    local function Preview(slider, key)
+    -- Columna izquierda para los deslizadores; las muestras van a su derecha
+    local sizeCol = CreateFrame("Frame", nil, ui.panel)
+    sizeCol:SetPoint("TOPLEFT")
+    sizeCol:SetPoint("BOTTOMRIGHT", ui.panel, "BOTTOM", 60, 0)
+    local function Sized(key, label, tooltip, y, max)
+        local preview
+        local slider = ui.Slider(sizeCol, key, label, tooltip, INNER, y, 10, max, 1,
+            function() if preview then preview() end end)
         local fs = ui.panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-        fs:SetPoint("TOP", slider, "BOTTOM", 0, -24)
-        return function() fs:SetText(ns.Emojify(SAMPLE, db[key], false)) end
+        fs:SetPoint("LEFT", sizeCol, "RIGHT", 10, 0)
+        fs:SetPoint("TOP", slider.value, "TOP", 0, 4)
+        preview = function() fs:SetText(ns.Emojify(SAMPLE, db[key], false)) end
     end
-    local chatPreview, bubblePreview
-    local chat = ui.Slider("chatSize", L.CHAT_SIZE, L.CHAT_SIZE_TOOLTIP, -354, 10, 32, 1,
-        function() if chatPreview then chatPreview() end end, true)
-    local bubble = ui.Slider("bubbleSize", L.BUBBLE_SIZE, L.BUBBLE_SIZE_TOOLTIP, -354, 10, 40, 1,
-        function() if bubblePreview then bubblePreview() end end)
-    chatPreview, bubblePreview = Preview(chat, "chatSize"), Preview(bubble, "bubbleSize")
-    ui.Separator(-454)
+    Sized("chatSize", L.CHAT_SIZE, L.CHAT_SIZE_TOOLTIP, -398, 32)
+    Sized("bubbleSize", L.BUBBLE_SIZE, L.BUBBLE_SIZE_TOOLTIP, -434, 40)
+
     ui.ResetButton({ "chatEmojis", "bubbleEmojis", "emoticons", "autocomplete", "pickerButton", "pickerTyping",
-        "chatSize", "bubbleSize" }, -470, ns.ApplyPickerButton)
-    return ui.panel
+        "chatSize", "bubbleSize" }, -480, ns.ApplyPickerButton)
+    ui.SetHeight(520)
+    return ui.canvas
 end
 
 -- ==========================================
@@ -231,12 +308,21 @@ local function CreateReactions()
         end
     end
 
-    ui.Header(-56, L.WHEEL_HEADER)
+    local Card, Segment, RowLabel = ui.Card, ui.Segment, ui.RowLabel
+    local function Slider(parent, ...)
+        local slider = ui.Slider(parent, ...)
+        reactionWidgets[#reactionWidgets + 1] = slider
+        for _, b in ipairs(slider.steppers) do reactionWidgets[#reactionWidgets + 1] = b end
+    end
 
-    -- Vista previa de la rueda
-    local wheel = CreateFrame("Frame", nil, panel)
+    ui.Description(L.PICK_HINT)
+
+    -- ===== Tarjeta 1: rueda (izquierda) y reacciones (derecha) =====
+    local wheelCard = Card(-140, 286, L.WHEEL_HEADER)
+
+    local wheel = CreateFrame("Frame", nil, wheelCard)
     wheel:SetSize(WHEEL, WHEEL)
-    wheel:SetPoint("TOPLEFT", X + 6, -80)
+    wheel:SetPoint("TOPLEFT", 14, -32)
     local bg = wheel:CreateTexture(nil, "BACKGROUND")
     bg:SetAtlas("Radial_Wheel_BG")
     bg:SetAllPoints()
@@ -246,18 +332,8 @@ local function CreateReactions()
     local pageLabel = wheel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     pageLabel:SetPoint("CENTER")
 
-    -- Cuadricula con todas las reacciones, a la derecha de la rueda
-    local pick = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-    pick:SetPoint("TOPLEFT", wheel, "TOPRIGHT", 24, -4)
-    pick:SetText(GOLD .. L.PICK_HEADER .. "|r")
-    local hint = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-    hint:SetPoint("TOPLEFT", pick, "BOTTOMLEFT", 0, -6)
-    hint:SetPoint("RIGHT", ui.logo, "LEFT", -10, 0) -- sin meterse bajo el logo
-    hint:SetJustifyH("LEFT")
-    hint:SetText(L.PICK_HINT)
-    local selectedText = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-    selectedText:SetPoint("TOPLEFT", hint, "BOTTOMLEFT", 0, -10)
-    selectedText:SetPoint("RIGHT", ui.logo, "LEFT", -10, 0)
+    local selectedText = wheelCard:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+    selectedText:SetPoint("TOPLEFT", wheel, "TOPRIGHT", 20, -4)
     selectedText:SetJustifyH("LEFT")
 
     local slots, cells, tabs = {}, {}, {}
@@ -296,17 +372,12 @@ local function CreateReactions()
         reactionWidgets[#reactionWidgets + 1] = slot
     end
 
-    local grid = CreateFrame("Frame", nil, panel, "BackdropTemplate")
-    grid:SetPoint("TOPLEFT", selectedText, "BOTTOMLEFT", 0, -8)
-    grid:SetPoint("RIGHT", panel, "RIGHT", -RIGHT, 0)
-    grid:SetBackdrop({
-        bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        edgeSize = 12, insets = { left = 3, right = 3, top = 3, bottom = 3 },
-    })
-    grid:SetBackdropColor(0, 0, 0, 0.5)
-    grid:SetBackdropBorderColor(0.6, 0.6, 0.6, 0.8)
-
+    local grid = CreateFrame("Frame", nil, wheelCard, "BackdropTemplate")
+    grid:SetPoint("TOPLEFT", wheel, "TOPRIGHT", 20, -30)
+    grid:SetPoint("RIGHT", wheelCard, "RIGHT", -14, 0)
+    grid:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8", edgeFile = "Interface\\Buttons\\WHITE8X8", edgeSize = 1 })
+    grid:SetBackdropColor(0, 0, 0, 0.4)
+    grid:SetBackdropBorderColor(1, 1, 1, 0.1)
     grid:SetHeight(GRID_ROWS * GRID_CELL + 2 * GRID_PAD + GRID_NAV)
 
     local function PageButton(dir)
@@ -367,7 +438,7 @@ local function CreateReactions()
     grid:SetScript("OnMouseWheel", function(_, delta) TurnGrid(-delta) end)
     grid:SetScript("OnSizeChanged", LayoutGrid)
 
-    -- Pestanas de estilo encima de la cuadricula, a la derecha: Todas, Simple, Warcraft...
+    -- Estilos encima de la cuadricula, a la derecha: Todas, Simple, Warcraft...
     local styleTabs, lastTab = {}, nil
     local function SetStyle(style)
         gridStyle, gridPage = style, 1
@@ -380,11 +451,11 @@ local function CreateReactions()
     for _, s in ipairs(ns.STYLES) do styleList[#styleList + 1] = s end
     for i = #styleList, 1, -1 do
         local s = styleList[i]
-        local tab = ui.Button(L["STYLE_" .. s], 80, L.STYLE_TOOLTIP, function() SetStyle(s ~= "ALL" and s or nil) end)
+        local tab = Segment(wheelCard, L["STYLE_" .. s], 72, L.STYLE_TOOLTIP, function() SetStyle(s ~= "ALL" and s or nil) end)
         if lastTab then
             tab:SetPoint("RIGHT", lastTab, "LEFT", -2, 0)
         else
-            tab:SetPoint("BOTTOMRIGHT", grid, "TOPRIGHT", 0, 2)
+            tab:SetPoint("BOTTOMRIGHT", grid, "TOPRIGHT", 0, 4)
         end
         lastTab, styleTabs[s] = tab, tab
         reactionWidgets[#reactionWidgets + 1] = tab
@@ -393,7 +464,7 @@ local function CreateReactions()
     for i, code in ipairs(ns.REACTIONS) do
         local cell = CreateFrame("Button", nil, grid)
         local back = cell:CreateTexture(nil, "BACKGROUND")
-        back:SetColorTexture(1, 1, 1, 0.06)
+        back:SetColorTexture(1, 1, 1, 0.05)
         back:SetAllPoints()
         cell:SetSize(GRID_CELL - 4, GRID_CELL - 4)
         cell:SetNormalTexture(ns.REACTION .. code)
@@ -414,28 +485,27 @@ local function CreateReactions()
         reactionWidgets[#reactionWidgets + 1] = cell
     end
     SetStyle(nil)
+    -- "Hueco N: nombre" no puede pisar las pestanas de estilo
+    selectedText:SetPoint("RIGHT", lastTab, "LEFT", -8, 0)
+    selectedText:SetWordWrap(false)
 
-    -- Paginas: una pestana por pagina, "+" anade una al final, "-" quita la actual
-    local pagesLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-    -- Debajo de la rueda y de la cuadricula: con muchas paginas las pestanas pasan bajo ella
-    pagesLabel:SetPoint("TOPLEFT", X + 4, -328)
-    pagesLabel:SetText(L.SLOTS)
-
+    -- Paginas de la rueda, abajo de la tarjeta: una por pagina, "+" anade, "-" quita la actual
+    local pagesLabel = RowLabel(wheelCard, 14, -254, L.SLOTS:gsub("[:：]%s*$", ""), 150)
     for p = 1, ns.MAX_PAGES do
-        local tab = ui.Button(p, 26, L.PAGE_TOOLTIP, function()
+        local tab = Segment(wheelCard, p, 26, L.PAGE_TOOLTIP, function()
             page = p
             Refresh()
         end)
-        tab:SetPoint("LEFT", pagesLabel, "RIGHT", 8 + (p - 1) * 28, 0)
+        tab:SetPoint("LEFT", pagesLabel, "LEFT", 160 + (p - 1) * 28, 0)
         tabs[p] = tab
         reactionWidgets[#reactionWidgets + 1] = tab
     end
-    local add = ui.Button("+", 26, L.ADD_PAGE_TOOLTIP, function()
+    local add = Segment(wheelCard, "+", 26, L.ADD_PAGE_TOOLTIP, function()
         ns.AddPage()
         page = db.pages
         Refresh()
     end)
-    local remove = ui.Button("-", 26, L.REMOVE_PAGE_TOOLTIP, function()
+    local remove = Segment(wheelCard, "-", 26, L.REMOVE_PAGE_TOOLTIP, function()
         ns.RemovePage(page)
         page = math.min(page, db.pages)
         Refresh()
@@ -459,12 +529,11 @@ local function CreateReactions()
             end
         end
         selectedText:SetText(L.SLOT_SELECTED:format(selected, ns.ReactionName(current)))
-        -- Pestanas de las paginas que hay, y +/- detras de la ultima
         for p, tab in ipairs(tabs) do
             tab:SetShown(p <= db.pages)
             if p == page then tab:LockHighlight() else tab:UnlockHighlight() end
         end
-        add:SetPoint("LEFT", tabs[db.pages], "RIGHT", 8, 0)
+        add:SetPoint("LEFT", tabs[db.pages], "RIGHT", 10, 0)
         remove:SetPoint("LEFT", add, "RIGHT", 2, 0)
         UpdateEnabled()
         add:SetEnabled(db.reactions and db.pages < ns.MAX_PAGES)
@@ -473,55 +542,64 @@ local function CreateReactions()
     end
     ui.OnRefresh = Refresh
 
-    -- Opciones
-    ui.Separator(-358)
-    ui.Header(-370, L.OPTIONS_HEADER)
-    ui.Checkbox("reactions", L.REACTIONS, L.REACTIONS_TOOLTIP, -390, function() Refresh() end)
+    -- ===== Tarjeta 2: opciones. Izquierda: casillas y teclas; derecha: deslizadores =====
+    local optCard = Card(-438, 186, L.OPTIONS_HEADER)
+    local function Check(key, label, tooltip, y, onChange)
+        local cb = ui.Checkbox(key, label, tooltip, 0, onChange)
+        table.remove(ui.labels) -- su ancho lo marca la columna, no el panel
+        cb:ClearAllPoints()
+        cb:SetPoint("TOPLEFT", optCard, "TOPLEFT", 10, y)
+        local text = _G[cb:GetName() .. "Text"]
+        text:SetFontObject("GameFontHighlight")
+        text:SetPoint("RIGHT", optCard, "TOP", -10, 0) -- sin pisar los deslizadores
+        text:SetWordWrap(false)
+        return cb
+    end
+    Check("reactions", L.REACTIONS, L.REACTIONS_TOOLTIP, -30, function() Refresh() end)
     -- Las de los demas; las tuyas se siguen enviando
-    reactionWidgets[#reactionWidgets + 1] =
-        ui.Checkbox("hideReactions", L.HIDE_REACTIONS, L.HIDE_REACTIONS_TOOLTIP, -416)
-    reactionWidgets[#reactionWidgets + 1] =
-        ui.Checkbox("reactionEmote", L.REACTION_EMOTE, L.REACTION_EMOTE_TOOLTIP, -442)
+    reactionWidgets[#reactionWidgets + 1] = Check("hideReactions", L.HIDE_REACTIONS, L.HIDE_REACTIONS_TOOLTIP, -58)
+    reactionWidgets[#reactionWidgets + 1] = Check("reactionEmote", L.REACTION_EMOTE, L.REACTION_EMOTE_TOOLTIP, -86)
 
     -- Fila "etiqueta + tecla + Borrar" de un atajo (which: "wheel" o "page")
     local function KeyRow(y, label, tooltip, which)
-        local text = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-        text:SetPoint("TOPLEFT", X + 4, y)
-        text:SetText(label)
+        RowLabel(optCard, 16, y, label, 130)
         local button
-        button = ui.Button("", 130, tooltip, function()
+        button = ui.Button("", 120, tooltip, function()
             button:SetText(L.KEY_WAITING)
             ns.PickKey(function() button:SetText(ns.CurrentKey(which)) end, which)
-        end)
-        button:SetPoint("LEFT", text, "RIGHT", 10, 0)
+        end, optCard)
+        button:SetHeight(22)
+        button:SetPoint("TOPLEFT", optCard, "TOPLEFT", 150, y + 4)
         button.Refresh = function(self) self:SetText(ns.CurrentKey(which)) end
         ui.widgets[#ui.widgets + 1] = button
         local clear = ui.Button(L.KEY_CLEAR, 70, nil, function()
             ns.ClearKey(which)
             button:SetText(ns.CurrentKey(which))
-        end)
+        end, optCard)
+        clear:SetHeight(22)
         clear:SetPoint("LEFT", button, "RIGHT", 4, 0)
         reactionWidgets[#reactionWidgets + 1] = button
         reactionWidgets[#reactionWidgets + 1] = clear
     end
-    KeyRow(-478, L.KEY, L.KEY_TOOLTIP, "wheel")
-    KeyRow(-508, L.PAGE_KEY, L.PAGE_KEY_TOOLTIP, "page")
-    local test = ui.Button(L.TEST, 120, L.TEST_TOOLTIP, function() ns.ShowOnSelf(db.slots[Index()]) end)
+    KeyRow(-124, L.KEY, L.KEY_TOOLTIP, "wheel")
+    KeyRow(-154, L.PAGE_KEY, L.PAGE_KEY_TOOLTIP, "page")
 
-    for _, widget in ipairs({ test,
-        ui.Slider("reactionSize", L.REACTION_SIZE, L.REACTION_SIZE_TOOLTIP, -402, 24, 256, 4),
-        ui.Slider("selfHeight", L.SELF_HEIGHT, L.SELF_HEIGHT_TOOLTIP, -448, 0, 500, 10),
-        ui.Slider("wheelScale", L.WHEEL_SCALE, L.WHEEL_SCALE_TOOLTIP, -494, 0.6, 1.6, 0.1) }) do
-        reactionWidgets[#reactionWidgets + 1] = widget
-    end
+    -- Columna derecha: desde la mitad de la tarjeta
+    local right = CreateFrame("Frame", nil, optCard)
+    right:SetPoint("TOPLEFT", optCard, "TOP", 10, 0)
+    right:SetPoint("BOTTOMRIGHT")
+    Slider(right, "reactionSize", L.REACTION_SIZE, L.REACTION_SIZE_TOOLTIP, 0, -36, 24, 256, 4)
+    Slider(right, "selfHeight", L.SELF_HEIGHT, L.SELF_HEIGHT_TOOLTIP, 0, -70, 0, 500, 10)
+    Slider(right, "wheelScale", L.WHEEL_SCALE, L.WHEEL_SCALE_TOOLTIP, 0, -104, 0.6, 1.6, 0.1)
 
     -- Las teclas no se tocan: son atajos del juego y se quitan con "Borrar"
-    ui.Separator(-542)
     local reset = ui.ResetButton({ "reactions", "hideReactions", "reactionEmote", "reactionSize", "selfHeight", "wheelScale", "slots", "pages", "page" },
-        -554, function() page, selected = 1, 1 end)
-    -- "Probar" junto a "Valores por defecto", para que todo quepa en el alto del panel
+        -638, function() page, selected = 1, 1 end)
+    local test = ui.Button(L.TEST, 120, L.TEST_TOOLTIP, function() ns.ShowOnSelf(db.slots[Index()]) end)
     test:SetPoint("LEFT", reset, "RIGHT", 10, 0)
-    return ui.panel
+    reactionWidgets[#reactionWidgets + 1] = test
+    ui.SetHeight(680)
+    return ui.canvas
 end
 
 -- ==========================================
@@ -533,19 +611,15 @@ local function CreateAuto()
     local db = DB
     local ui = NewPanel(L.OPTIONS_TITLE)
     local panel = ui.panel
-    ui.Header(-60, L.AUTO_HEADER)
-    local desc = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-    desc:SetPoint("TOPLEFT", X, -80)
-    desc:SetPoint("RIGHT", ui.logo, "LEFT", -20, 0)
-    desc:SetJustifyH("LEFT")
-    desc:SetText(L.AUTO_DESC)
+    ui.Description(L.AUTO_DESC)
+    ui.Card(-140, 40 + #ns.AUTO * 36, L.AUTO_HEADER)
 
     local keys = {}
     for i, auto in ipairs(ns.AUTO) do
         local key, codeKey = "auto" .. auto.key, "auto" .. auto.key .. "Code"
         keys[#keys + 1] = key
         keys[#keys + 1] = codeKey
-        local y = -140 - (i - 1) * 40
+        local y = -170 - (i - 1) * 36
         local dropdown = CreateFrame("Frame", "EmojiReact_" .. codeKey, panel, "UIDropDownMenuTemplate")
         local function Update()
             local on = db.reactions and db[key]
@@ -555,7 +629,11 @@ local function CreateAuto()
         end
         local cb = ui.Checkbox(key, L["AUTO_" .. auto.key:upper()], L.AUTO_TOOLTIP, y, Update)
         cb:SetEnabled(db.reactions)
-        dropdown:SetPoint("TOPRIGHT", -RIGHT + 16, y + 2)
+        table.remove(ui.labels) -- el texto acaba donde empieza el desplegable
+        local text = _G[cb:GetName() .. "Text"]
+        text:SetPoint("RIGHT", dropdown, "LEFT", -4, 0)
+        text:SetWordWrap(false)
+        dropdown:SetPoint("TOPRIGHT", -RIGHT + 2, y + 2)
         UIDropDownMenu_SetWidth(dropdown, 160)
         AddTooltip(dropdown, L.AUTO_PICK_TOOLTIP)
         UIDropDownMenu_Initialize(dropdown, function()
@@ -580,10 +658,10 @@ local function CreateAuto()
         ui.widgets[#ui.widgets + 1] = dropdown
     end
 
-    local bottom = -140 - #ns.AUTO * 40
-    ui.Separator(bottom)
-    ui.ResetButton(keys, bottom - 12)
-    return panel
+    local bottom = -140 - (40 + #ns.AUTO * 36)
+    ui.ResetButton(keys, bottom - 14)
+    ui.SetHeight(-bottom + 60)
+    return ui.canvas
 end
 
 -- ==========================================
@@ -613,7 +691,7 @@ local function CreateProfiles()
     local panel = ui.panel
     local function Label(y, text, font, dx)
         local fs = panel:CreateFontString(nil, "ARTWORK", font or "GameFontHighlight")
-        fs:SetPoint("TOPLEFT", X + (dx or 0), y)
+        fs:SetPoint("TOPLEFT", INNER + (dx or 0), y)
         fs:SetText(text)
         return fs
     end
@@ -627,7 +705,7 @@ local function CreateProfiles()
     -- Desplegable de perfiles: list() da los nombres, pick(nombre) actua, text() lo que se ve cerrado
     local function ProfileDropdown(name, dx, y, list, pick, text, tooltip)
         local dropdown = CreateFrame("Frame", name, panel, "UIDropDownMenuTemplate")
-        dropdown:SetPoint("TOPLEFT", X + dx, y)
+        dropdown:SetPoint("TOPLEFT", INNER + dx, y)
         UIDropDownMenu_SetWidth(dropdown, 180)
         AddTooltip(dropdown, tooltip)
         UIDropDownMenu_Initialize(dropdown, function()
@@ -657,21 +735,20 @@ local function CreateProfiles()
         end
     end
 
-    ui.Header(-56, L.PROFILES)
-    Description(-78, L.PROFILES_DESC)
+    ui.Description(L.PROFILES_DESC)
 
-    Label(-126, L.PROFILE_CURRENT)
-    ProfileDropdown("EmojiReact_ProfileCurrent", 150, -118, ns.ProfileNames,
+    ui.Card(-140, 76, L.PROFILES)
+    Label(-180, L.PROFILE_CURRENT)
+    ProfileDropdown("EmojiReact_ProfileCurrent", 150, -172, ns.ProfileNames,
         function(profile) ns.SetProfile(profile) ui.Refresh() end,
         function() return ProfileLabel(ns.CurrentProfile()) end, L.PROFILE_CURRENT_TOOLTIP)
-    ui.Separator(-160)
 
     -- Nuevo: con los ajustes que tienes ahora
-    ui.Header(-176, L.PROFILE_NEW)
-    Description(-196, L.PROFILE_NEW_DESC)
+    ui.Card(-228, 104, L.PROFILE_NEW)
+    Description(-256, L.PROFILE_NEW_DESC)
     local input = CreateFrame("EditBox", nil, panel, "InputBoxTemplate")
     input:SetSize(200, 22)
-    input:SetPoint("TOPLEFT", X + 6, -222)
+    input:SetPoint("TOPLEFT", INNER + 6, -290)
     input:SetAutoFocus(false)
     input:SetMaxLetters(32)
     AddTooltip(input, L.PROFILE_NEW_TOOLTIP)
@@ -700,33 +777,32 @@ local function CreateProfiles()
     input:SetScript("OnEscapePressed", input.ClearFocus)
     input:SetScript("OnTextChanged", UpdateCreate)
     Widget(UpdateCreate)
-    ui.Separator(-258)
 
     -- Copiar de otro perfil en el actual
-    ui.Header(-274, L.PROFILE_COPY)
-    Description(-294, L.PROFILE_COPY_DESC)
-    ProfileDropdown("EmojiReact_ProfileCopy", -10, -312, Others(true),
+    ui.Card(-344, 104, L.PROFILE_COPY)
+    Description(-372, L.PROFILE_COPY_DESC)
+    ProfileDropdown("EmojiReact_ProfileCopy", -16, -400, Others(true),
         function(profile)
             Confirm(format(L.PROFILE_COPY_CONFIRM, ProfileLabel(profile), ProfileLabel(ns.CurrentProfile())),
                 function() ns.CopyProfile(profile) ui.Refresh() end)
         end,
         function() return L.PROFILE_PICK end, L.PROFILE_COPY_TOOLTIP)
-    ui.Separator(-352)
 
     -- Restablecer el actual y borrar otros
-    ui.Header(-368, L.PROFILE_MANAGE)
+    ui.Card(-460, 120, L.PROFILE_MANAGE)
     local reset = ui.Button(L.PROFILE_RESET, 180, L.PROFILE_RESET_TOOLTIP, function()
         Confirm(format(L.PROFILE_RESET_CONFIRM, ProfileLabel(ns.CurrentProfile())),
             function() ns.ResetProfile() ui.Refresh() end)
     end)
-    reset:SetPoint("TOPLEFT", X, -392)
-    Label(-436, L.PROFILE_DELETE)
-    ProfileDropdown("EmojiReact_ProfileDelete", 150, -428, Others(false),
+    reset:SetPoint("TOPLEFT", INNER, -490)
+    Label(-540, L.PROFILE_DELETE)
+    ProfileDropdown("EmojiReact_ProfileDelete", 150, -532, Others(false),
         function(profile)
             Confirm(format(L.PROFILE_DELETE_CONFIRM, profile), function() ns.DeleteProfile(profile) ui.Refresh() end)
         end,
         function() return L.PROFILE_PICK end, L.PROFILE_DELETE_TOOLTIP)
-    return panel
+    ui.SetHeight(620)
+    return ui.canvas
 end
 
 function ns.CreateOptions()
