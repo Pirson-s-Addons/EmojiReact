@@ -145,6 +145,10 @@ L["REACTION_poison_dagger"] = "독"
 L["REACTION_wand"] = "마법봉"
 L["REACTION_bomb"] = "폭탄"
 L["REACTION_repair"] = "수리"
+L["STYLE_ALL"] = "전체"
+L["STYLE_SIMPLE"] = "심플"
+L["STYLE_WARCRAFT"] = "Warcraft"
+L["STYLE_TOOLTIP"] = "이 스타일의 반응만 표시합니다. 스타일에 상관없이 마음에 드는 반응을 휠에 추가하세요."
 
 -- Reacciones automaticas
 L["AUTO_TAB"] = "자동"

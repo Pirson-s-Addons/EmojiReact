@@ -145,6 +145,10 @@ L["REACTION_poison_dagger"] = "Độc"
 L["REACTION_wand"] = "Đũa phép"
 L["REACTION_bomb"] = "Bom"
 L["REACTION_repair"] = "Sửa chữa"
+L["STYLE_ALL"] = "Tất cả"
+L["STYLE_SIMPLE"] = "Đơn giản"
+L["STYLE_WARCRAFT"] = "Warcraft"
+L["STYLE_TOOLTIP"] = "Chỉ hiện cảm xúc thuộc phong cách này. Thêm những cái bạn thích vào vòng, dù thuộc phong cách nào."
 
 -- Reacciones automaticas
 L["AUTO_TAB"] = "Tự động"

@@ -145,6 +145,10 @@ L["REACTION_poison_dagger"] = "毒药"
 L["REACTION_wand"] = "魔杖"
 L["REACTION_bomb"] = "炸弹"
 L["REACTION_repair"] = "修理"
+L["STYLE_ALL"] = "全部"
+L["STYLE_SIMPLE"] = "简约"
+L["STYLE_WARCRAFT"] = "Warcraft"
+L["STYLE_TOOLTIP"] = "只显示此风格的反应。无论风格，都可以把喜欢的加到轮盘上。"
 
 -- Reacciones automaticas
 L["AUTO_TAB"] = "自动"

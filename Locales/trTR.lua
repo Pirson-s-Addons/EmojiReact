@@ -145,6 +145,10 @@ L["REACTION_poison_dagger"] = "Zehir"
 L["REACTION_wand"] = "Asa"
 L["REACTION_bomb"] = "Bomba"
 L["REACTION_repair"] = "Tamir"
+L["STYLE_ALL"] = "Tümü"
+L["STYLE_SIMPLE"] = "Sade"
+L["STYLE_WARCRAFT"] = "Warcraft"
+L["STYLE_TOOLTIP"] = "Yalnızca bu stildeki tepkileri gösterir. Sevdiklerini, stili ne olursa olsun çarka ekle."
 
 -- Reacciones automaticas
 L["AUTO_TAB"] = "Otomatik"

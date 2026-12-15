@@ -145,6 +145,10 @@ L["REACTION_poison_dagger"] = "ज़हर"
 L["REACTION_wand"] = "छड़ी"
 L["REACTION_bomb"] = "बम"
 L["REACTION_repair"] = "मरम्मत"
+L["STYLE_ALL"] = "सभी"
+L["STYLE_SIMPLE"] = "सरल"
+L["STYLE_WARCRAFT"] = "Warcraft"
+L["STYLE_TOOLTIP"] = "केवल इस शैली के रिएक्शन दिखाएँ। अपनी पसंद के रिएक्शन, किसी भी शैली के, पहिये में जोड़ें।"
 
 -- Reacciones automaticas
 L["AUTO_TAB"] = "स्वचालित"

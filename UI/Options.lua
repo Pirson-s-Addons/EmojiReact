@@ -262,7 +262,7 @@ local function CreateReactions()
 
     local slots, cells, tabs = {}, {}, {}
     local Refresh
-    local gridPage, gridPer = 1, 1
+    local gridPage, gridPer, gridStyle = 1, 1, nil
 
     local function Index(i) return (page - 1) * ns.SLOTS + (i or selected) end
 
@@ -331,11 +331,21 @@ local function CreateReactions()
         if width <= 0 then return end
         local cols = math.max(1, math.floor(width / GRID_CELL))
         gridPer = cols * GRID_ROWS
-        local pages = math.ceil(#cells / gridPer)
+        -- Solo las del estilo de la pestana elegida (nil = todas)
+        local shown = {}
+        for _, cell in ipairs(cells) do
+            if not gridStyle or (ns.REACTION_STYLE[cell.code] or "SIMPLE") == gridStyle then
+                shown[#shown + 1] = cell
+                cell.index = #shown
+            else
+                cell:Hide()
+            end
+        end
+        local pages = math.max(1, math.ceil(#shown / gridPer))
         gridPage = math.max(1, math.min(gridPage, pages))
         local first = (gridPage - 1) * gridPer
         local left = GRID_PAD + (width - cols * GRID_CELL) / 2
-        for i, cell in ipairs(cells) do
+        for i, cell in ipairs(shown) do
             local k = i - 1 - first
             cell:SetShown(k >= 0 and k < gridPer)
             cell:ClearAllPoints()
@@ -357,6 +367,29 @@ local function CreateReactions()
     grid:SetScript("OnMouseWheel", function(_, delta) TurnGrid(-delta) end)
     grid:SetScript("OnSizeChanged", LayoutGrid)
 
+    -- Pestanas de estilo encima de la cuadricula, a la derecha: Todas, Simple, Warcraft...
+    local styleTabs, lastTab = {}, nil
+    local function SetStyle(style)
+        gridStyle, gridPage = style, 1
+        for s, tab in pairs(styleTabs) do
+            if s == (style or "ALL") then tab:LockHighlight() else tab:UnlockHighlight() end
+        end
+        LayoutGrid()
+    end
+    local styleList = { "ALL" }
+    for _, s in ipairs(ns.STYLES) do styleList[#styleList + 1] = s end
+    for i = #styleList, 1, -1 do
+        local s = styleList[i]
+        local tab = ui.Button(L["STYLE_" .. s], 80, L.STYLE_TOOLTIP, function() SetStyle(s ~= "ALL" and s or nil) end)
+        if lastTab then
+            tab:SetPoint("RIGHT", lastTab, "LEFT", -2, 0)
+        else
+            tab:SetPoint("BOTTOMRIGHT", grid, "TOPRIGHT", 0, 2)
+        end
+        lastTab, styleTabs[s] = tab, tab
+        reactionWidgets[#reactionWidgets + 1] = tab
+    end
+
     for i, code in ipairs(ns.REACTIONS) do
         local cell = CreateFrame("Button", nil, grid)
         local back = cell:CreateTexture(nil, "BACKGROUND")
@@ -377,11 +410,10 @@ local function CreateReactions()
         end)
         cell:SetScript("OnLeave", function() GameTooltip:Hide() end)
         cell.code = code
-        cell.index = i
         cells[i] = cell
         reactionWidgets[#reactionWidgets + 1] = cell
     end
-    LayoutGrid()
+    SetStyle(nil)
 
     -- Paginas: una pestana por pagina, "+" anade una al final, "-" quita la actual
     local pagesLabel = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
@@ -422,7 +454,9 @@ local function CreateReactions()
         for _, cell in ipairs(cells) do
             Mark(cell, cell.code == current)
             -- La pagina de la cuadricula con la reaccion del hueco elegido
-            if cell.code == current then gridPage = math.ceil(cell.index / gridPer) end
+            if cell.code == current and cell.index and (not gridStyle or (ns.REACTION_STYLE[cell.code] or "SIMPLE") == gridStyle) then
+                gridPage = math.ceil(cell.index / gridPer)
+            end
         end
         selectedText:SetText(L.SLOT_SELECTED:format(selected, ns.ReactionName(current)))
         -- Pestanas de las paginas que hay, y +/- detras de la ultima

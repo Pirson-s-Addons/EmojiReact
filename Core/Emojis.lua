@@ -30,7 +30,17 @@ ns.REACTIONS = {
     "hi", "kiss", "disrespect",
     "alliance", "horde", "horde2", "lordaeron", "lich_king", "sabre", "axe", "poison_dagger",
     "wand", "bomb", "repair",
+    "gg_simple", "wp_simple", "ez_simple", "lol_simple",
 }
+-- Estilo de cada reaccion, para las pestanas de Opciones; sin entrada = "SIMPLE"
+-- (etiqueta L["STYLE_<estilo>"]). Las _simple usan la etiqueta de su base.
+ns.STYLES = { "SIMPLE", "WARCRAFT" }
+ns.REACTION_STYLE = {}
+for _, name in ipairs({
+    "gg", "wp", "ez", "1v1", "rip", "lol", "laugh", "clap2", "cry2", "angry2", "fire2", "celebrate",
+    "cheerup", "hi", "kiss", "disrespect", "alliance", "horde", "horde2", "lordaeron", "lich_king",
+    "sabre", "axe", "poison_dagger", "wand", "bomb", "repair",
+}) do ns.REACTION_STYLE[name] = "WARCRAFT" end
 -- Animadas: numero de fotogramas. El 1 es <nombre>.tga (el que sale en la rueda
 -- y en Opciones) y los demas <nombre>_2.tga, <nombre>_3.tga...
 ns.REACTION_FRAMES = { laugh = 2, clap2 = 2, cry2 = 2, angry2 = 2, fire2 = 2, celebrate = 2, cheerup = 4, hi = 2, kiss = 2, disrespect = 2 }
@@ -43,6 +53,7 @@ ns.REACTION_EMOTE = {
     hi = "WAVE", kiss = "KISS", disrespect = "RUDE",
     alliance = "SALUTE", horde = "SALUTE", horde2 = "SALUTE", lordaeron = "KNEEL", lich_king = "THREATEN",
     sabre = "CHARGE", axe = "FLEX", poison_dagger = "GLOAT", wand = "POINT", bomb = "OPENFIRE", repair = "WORK",
+    gg_simple = "BOW", wp_simple = "COMMEND", ez_simple = "FLEX", lol_simple = "ROFL",
 }
 ns.REACTION_VALID = {}
 for _, name in ipairs(ns.REACTIONS) do ns.REACTION_VALID[name] = true end
@@ -137,7 +148,7 @@ end
 -- "Me encanta"...) o, si no tiene, el nombre de su emoji (las reacciones se
 -- llaman como su :codigo:). Los de emoji son largos para la rueda.
 function ns.ReactionName(code)
-    local label = ns.L["REACTION_" .. code]
+    local label = ns.L["REACTION_" .. code:gsub("_simple$", "")]
     if label then return label end
     local file = BY_CODE[code]
     return file and ns.NameOf(file) or code
