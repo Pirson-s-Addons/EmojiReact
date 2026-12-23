@@ -1,5 +1,5 @@
-## Interface: 16001
-## Version: 1.13
+## Interface: 16001, 16002
+## Version: 1.14
 ## Author: Pirson
 ## IconTexture: Interface\AddOns\EmojiReact\img\logo_er
 ## Title: |cffd597ffEmoji & React|r
@@ -108,38 +108,38 @@
 # EmojiReact.toc es copia exacta de este: la app de CurseForge exige <Carpeta>.toc
 
 Locales/enUS.lua
-Locales/esES.lua
-Locales/deDE.lua
-Locales/frFR.lua
-Locales/itIT.lua
-Locales/ptBR.lua
-Locales/ruRU.lua
-Locales/koKR.lua
-Locales/zhCN.lua
-Locales/zhTW.lua
-Locales/plPL.lua
-Locales/svSE.lua
-Locales/noNO.lua
-Locales/trTR.lua
-Locales/jaJP.lua
-Locales/arSA.lua
-Locales/hiIN.lua
-Locales/thTH.lua
-Locales/viVN.lua
-Locales/csCZ.lua
+Locales/esES.lua [AllowLoadTextLocale esES, esMX]
+Locales/deDE.lua [AllowLoadTextLocale deDE]
+Locales/frFR.lua [AllowLoadTextLocale frFR]
+Locales/itIT.lua [AllowLoadTextLocale itIT]
+Locales/ptBR.lua [AllowLoadTextLocale ptBR]
+Locales/ruRU.lua [AllowLoadTextLocale ruRU]
+Locales/koKR.lua [AllowLoadTextLocale koKR]
+Locales/zhCN.lua [AllowLoadTextLocale zhCN]
+Locales/zhTW.lua [AllowLoadTextLocale zhTW]
+Locales/plPL.lua [AllowLoadTextLocale plPL]
+Locales/svSE.lua [AllowLoadTextLocale svSE]
+Locales/noNO.lua [AllowLoadTextLocale noNO]
+Locales/trTR.lua [AllowLoadTextLocale trTR]
+Locales/jaJP.lua [AllowLoadTextLocale jaJP]
+Locales/arSA.lua [AllowLoadTextLocale arSA]
+Locales/hiIN.lua [AllowLoadTextLocale hiIN]
+Locales/thTH.lua [AllowLoadTextLocale thTH]
+Locales/viVN.lua [AllowLoadTextLocale viVN]
+Locales/csCZ.lua [AllowLoadTextLocale csCZ]
 UI/GamepadNav.lua
 Data/EmojiData.lua
 Data/Search_en.lua
-Data/Search_deDE.lua
-Data/Search_esES.lua
-Data/Search_esMX.lua
-Data/Search_frFR.lua
-Data/Search_itIT.lua
-Data/Search_koKR.lua
-Data/Search_ptBR.lua
-Data/Search_ruRU.lua
-Data/Search_zhCN.lua
-Data/Search_zhTW.lua
+Data/Search_deDE.lua [AllowLoadTextLocale deDE]
+Data/Search_esES.lua [AllowLoadTextLocale esES]
+Data/Search_esMX.lua [AllowLoadTextLocale esMX]
+Data/Search_frFR.lua [AllowLoadTextLocale frFR]
+Data/Search_itIT.lua [AllowLoadTextLocale itIT]
+Data/Search_koKR.lua [AllowLoadTextLocale koKR]
+Data/Search_ptBR.lua [AllowLoadTextLocale ptBR]
+Data/Search_ruRU.lua [AllowLoadTextLocale ruRU]
+Data/Search_zhCN.lua [AllowLoadTextLocale zhCN]
+Data/Search_zhTW.lua [AllowLoadTextLocale zhTW]
 Core/Emojis.lua
 Core/Chat.lua
 Core/Reactions.lua
